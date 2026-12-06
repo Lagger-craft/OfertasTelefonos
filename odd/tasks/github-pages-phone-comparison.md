@@ -47,7 +47,7 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
 | ID | Spec | Route | Status | Depends on | Commit |
 |----|------|-------|--------|------------|--------|
 | T1 | S1, S4, S5 | gentle-ai-worker | done | — | see L11 |
-| T2 | S1, S2, S3 | inline (delegation refused by runtime) | done | T1 | 8dec639 |
+| T2 | S1, S2, S3 | inline (delegation refused by runtime) | done | T1 | 527a00a |
 
 - **T1 — Pages-compatible static snapshot dashboard + tests/docs**: make the
   dashboard work when served from GitHub Pages, reading the committed price
@@ -188,3 +188,5 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
   Edge 40 adds its row with the untracked/sin-dato cells, empty selection
   shows the fallback row. Section heading is now generic ("Compará los
   teléfonos que elijas").
+- L15 (2026-12-06): T2 slice commit final hash: 527a00a (this docs record is
+  the separate follow-up).
