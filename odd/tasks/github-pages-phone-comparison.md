@@ -190,3 +190,9 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
   teléfonos que elijas").
 - L15 (2026-12-06): T2 slice commit final hash: 527a00a (this docs record is
   the separate follow-up).
+- L16 (2026-12-06): T2 published — pushed 5c837cc to origin main and
+  feature branch; GitHub Pages rebuilt and live
+  https://lagger-craft.github.io/OfertasTelefonos/ verified: served
+  index.html/script.js/dashboard-core.js byte-identical to the repo and
+  contain the comparison picker. Portfolio card now leads with the Pages URL
+  (commit 2327539→899c63a on Lagger-craft/portfolio main).
