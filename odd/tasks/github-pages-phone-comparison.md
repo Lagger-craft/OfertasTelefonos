@@ -143,16 +143,18 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
   (./start-website.sh + BUSCAR AHORA, `python3 scripts/update_prices.py`, or
   the daily timer) before publishing `data/price-history.json`; behavior
   unchanged.
-- L11 (2026-07-29): T1 committed on `feature/phone-comparison-pages` in this
-  commit (242 insertions, 1 deletion across README.md, dashboard-core.js,
+- L11 (2026-12-06): T1 committed on `feature/phone-comparison-pages` in this
+  commit (250 insertions, 1 deletion across README.md, dashboard-core.js,
   index.html, script.js, tests, and this task doc). Both suites pass before
   commit: `python3 -m unittest discover -s tests` → 74 tests OK; `node --test
   tests/dashboard-core.test.cjs` → 19 tests pass (includes the new static
   Pages and loopback live-search cases). User requested push + GitHub Pages
   test and a portfolio URL update; pushing and enabling Pages is now the
   delivery step under user authorization.
-- L12 (2026-07-29): T1 slice commit final hash: 233be47 (the Pages
-  compatibility change; this docs correction is a separate commit).
+- L12 (2026-12-06): T1 slice commit final hash: 233be47 (the Pages
+  compatibility change; the two small docs corrections are separate
+  commits). Review follow-up: L11/L12 dates and the insertion count were
+  corrected here after review finding R2-002.
 - Engram mirror note: the project-scoped mirror
   `odd/github-pages-phone-comparison/tasks` (locator
   `odd/tasks/github-pages-phone-comparison.md`) is PENDING because `mem_save`
