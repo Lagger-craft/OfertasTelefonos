@@ -151,6 +151,8 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
   Pages and loopback live-search cases). User requested push + GitHub Pages
   test and a portfolio URL update; pushing and enabling Pages is now the
   delivery step under user authorization.
+- L12 (2026-07-29): T1 slice commit final hash: 233be47 (the Pages
+  compatibility change; this docs correction is a separate commit).
 - Engram mirror note: the project-scoped mirror
   `odd/github-pages-phone-comparison/tasks` (locator
   `odd/tasks/github-pages-phone-comparison.md`) is PENDING because `mem_save`
