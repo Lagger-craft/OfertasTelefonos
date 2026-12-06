@@ -13,6 +13,9 @@ const {
   MODEL_SPECS,
   updateMonthsLeft,
   liveSearchAvailability,
+  COMPARISON_CATALOG,
+  COMPARISON_DEFAULT,
+  comparisonSelection,
 } = require('../dashboard-core.js');
 
 const makeOffer = (model, price, extra = {}) => ({
@@ -224,4 +227,35 @@ test('loopback local server keeps the live search path', () => {
   }
   const external = liveSearchAvailability({ protocol: 'https:', hostname: 'example.com' });
   assert.equal(external.available, false);
+});
+
+// T2 (S1/S2/S3): the comparison table draws from a selectable catalog that
+// includes the Motorola Edge 40 alongside the tracked Samsung models.
+test('comparison catalog covers tracked models plus the Motorola Edge 40', () => {
+  const ids = COMPARISON_CATALOG.map((entry) => entry.id);
+  for (const model of ['s23', 's23_plus', 's23_fe', 's24_fe', 'motorola_edge_40']) {
+    assert.ok(ids.includes(model), model);
+  }
+  assert.deepEqual(COMPARISON_DEFAULT, ['s23_fe', 's23', 's23_plus', 's24_fe']);
+});
+
+test('motorola edge 40 catalog entry has verified specs and no price tracking', () => {
+  const entry = COMPARISON_CATALOG.find((model) => model.id === 'motorola_edge_40');
+  assert.equal(entry.tracked, false);
+  assert.match(entry.label, /Motorola Edge 40/);
+  assert.ok(entry.chip_variants.some((variant) => /Dimensity 8020/.test(variant.chip)));
+  assert.equal(entry.battery_mah, 4400);
+  assert.equal(entry.security_until, null);
+});
+
+test('comparisonSelection filters to the catalog, keeps catalog order, falls back to default', () => {
+  assert.deepEqual(
+    comparisonSelection(['motorola_edge_40', 's23']),
+    ['s23', 'motorola_edge_40'],
+  );
+  assert.deepEqual(comparisonSelection(['nope', 's23']), ['s23']);
+  assert.deepEqual(comparisonSelection(null), COMPARISON_DEFAULT);
+  assert.deepEqual(comparisonSelection(undefined), COMPARISON_DEFAULT);
+  assert.deepEqual(comparisonSelection([]), []);
+  assert.deepEqual(comparisonSelection(['s23', 's23']), ['s23']);
 });

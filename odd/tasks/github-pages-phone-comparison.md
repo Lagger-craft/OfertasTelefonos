@@ -47,7 +47,7 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
 | ID | Spec | Route | Status | Depends on | Commit |
 |----|------|-------|--------|------------|--------|
 | T1 | S1, S4, S5 | gentle-ai-worker | done | — | see L11 |
-| T2 | S1, S2, S3 | gentle-ai-worker | pending | T1 | pending |
+| T2 | S1, S2, S3 | inline (delegation refused by runtime) | done | T1 | 8dec639 |
 
 - **T1 — Pages-compatible static snapshot dashboard + tests/docs**: make the
   dashboard work when served from GitHub Pages, reading the committed price
@@ -167,3 +167,24 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
   `data/price-history.json` 200). Portfolio card updated + pushed
   (Lagger-craft/portfolio 2327539). Native review approved this slice
   (lineage review-b8126dfde8ab2cda, acknowledged); T2 remains pending.
+- L14 (2026-12-06): T2 implemented inline (writer delegation was refused by
+  the runtime for this unit; the change fits one session). Core: new
+  `COMPARISON_CATALOG` (4 tracked Samsung + `motorola_edge_40`),
+  `COMPARISON_DEFAULT`, pure `comparisonSelection(ids)` in dashboard-core.js;
+  script.js builds a checkbox picker (`#comparison-picker`, aria-label
+  "Elegí qué teléfonos comparar") and re-renders `#model-comparison` from the
+  selection only — no new fetches (S3 catalog-only, Pages-safe). Motorola Edge
+  40 is spec-only: chip/battery verified against Motorola's published spec
+  sheet values (Dimensity 8020, 4400 mAh, 6.55" pOLED 144 Hz, launched 2023-03;
+  cross-checked via search results pointing to GSMArena/PhoneArena/GSMchoice —
+  direct fetches to gsmarena/kimovil/phonearena/motorola.com were blocked or
+  500 from this machine, so no source page was archived); `security_until`
+  left null with "Sin dato confirmado" render because no dated Motorola
+  security pledge for the Chilean Edge 40 was verified. Untracked phones show
+  "Sin seguimiento de precios en el snapshot". Tests: 3 new node tests +
+  `test_comparison_picker_present_and_documented` (RED first, then 75 python
+  OK / 22 node pass); a scratch DOM harness in /tmp (not committed) exercised
+  the real script.js wiring: 5 chips render, defaults = 4 tracked, checking
+  Edge 40 adds its row with the untracked/sin-dato cells, empty selection
+  shows the fallback row. Section heading is now generic ("Compará los
+  teléfonos que elijas").

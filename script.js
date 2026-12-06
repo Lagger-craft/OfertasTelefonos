@@ -243,18 +243,66 @@ function securityUntilLabel(securityUntil) {
   }).format(date);
 }
 
+let latestComparison = null;
+
+function selectedComparisonIds() {
+  const picker = byId('comparison-picker');
+  if (!picker) return core.comparisonSelection(null);
+  const checked = Array.from(picker.querySelectorAll('input[type="checkbox"]'))
+    .filter((input) => input.checked)
+    .map((input) => input.value);
+  return core.comparisonSelection(checked);
+}
+
+function buildComparisonPicker() {
+  const picker = byId('comparison-picker');
+  if (!picker) return;
+  picker.replaceChildren();
+  const defaults = new Set(core.COMPARISON_DEFAULT);
+  for (const entry of core.COMPARISON_CATALOG) {
+    const label = document.createElement('label');
+    label.className = 'picker-chip';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = entry.id;
+    input.checked = defaults.has(entry.id);
+    input.addEventListener('change', () => {
+      // Re-render with the comparison computed from the latest snapshot; the
+      // picker only changes which catalog rows are visible (S3: no new fetch).
+      renderModelComparison(latestComparison);
+    });
+    const text = document.createElement('span');
+    text.textContent = entry.label;
+    label.append(input, text);
+    picker.append(label);
+  }
+}
+
 function renderModelComparison(comparison) {
+  latestComparison = comparison;
   const tbody = byId('model-comparison-body');
   if (!tbody) return;
   tbody.replaceChildren();
-  for (const model of core.MODELS_ORDER || ['s23_fe', 's23', 's23_plus', 's24_fe']) {
-    const spec = (core.MODEL_SPECS || {})[model];
+  const selected = selectedComparisonIds();
+  if (!selected.length) {
+    const row = document.createElement('tr');
+    row.className = 'empty-row';
+    const cell = document.createElement('td');
+    cell.colSpan = 5;
+    cell.textContent = 'Elegí al menos un teléfono arriba para ver la comparación.';
+    row.append(cell);
+    tbody.append(row);
+    return;
+  }
+  const byIdEntry = new Map(core.COMPARISON_CATALOG.map((entry) => [entry.id, entry]));
+  for (const model of selected) {
+    const spec = byIdEntry.get(model);
     if (!spec) continue;
     const row = document.createElement('tr');
     const modelCell = makeCell('Modelo');
     const name = document.createElement('span');
     name.className = 'comparison-model';
-    name.textContent = offerModelLabel(model);
+    name.textContent = spec.label;
     modelCell.append(name);
     const chipCell = makeCell('Procesador');
     const chip = document.createElement('span');
@@ -272,12 +320,16 @@ function renderModelComparison(comparison) {
     const batteryCell = makeCell('Batería');
     const battery = document.createElement('span');
     battery.className = 'comparison-battery';
-    battery.textContent = `${new Intl.NumberFormat('es-CL').format(spec.battery_mah)} mAh`;
+    battery.textContent = spec.battery_mah == null
+      ? 'Sin dato'
+      : `${new Intl.NumberFormat('es-CL').format(spec.battery_mah)} mAh`;
     batteryCell.append(battery);
     const supportCell = makeCell('Seguridad hasta');
     const support = document.createElement('span');
     support.className = 'comparison-support';
-    support.textContent = securityUntilLabel(spec.security_until);
+    support.textContent = spec.security_until
+      ? securityUntilLabel(spec.security_until)
+      : 'Sin dato confirmado';
     supportCell.append(support);
     const priceCell = makeCell('Mejor precio actual');
     const best = comparison && comparison[model];
@@ -286,6 +338,8 @@ function renderModelComparison(comparison) {
       price.className = 'price green-text';
       price.textContent = core.formatCLP(best.price);
       priceCell.append(price);
+    } else if (!spec.tracked) {
+      priceCell.textContent = 'Sin seguimiento de precios en el snapshot';
     } else {
       priceCell.textContent = 'Sin ofertas en la última captura';
     }
@@ -520,4 +574,5 @@ async function runSearchNow() {
 const runSearchButton = byId('run-search');
 if (runSearchButton) runSearchButton.addEventListener('click', runSearchNow);
 
+buildComparisonPicker();
 loadPriceHistory();

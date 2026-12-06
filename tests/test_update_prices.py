@@ -1087,6 +1087,16 @@ class WorkflowAndDocsTests(unittest.TestCase):
         self.assertIn("no ofrece búsqueda en vivo", html)
         self.assertIn("data/price-history.json", html)
 
+    def test_comparison_picker_present_and_documented(self):
+        """T2 (S1/S2/S3): the static page lets the user pick which catalog
+        phones to compare, including the Motorola Edge 40."""
+        html = (SITE_ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="comparison-picker"', html)
+        self.assertIn('Elegí qué teléfonos comparar', html)
+        readme = (SITE_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("comparison-picker", readme)
+        self.assertIn("Motorola Edge 40", readme)
+
     def test_data_file_is_valid_history(self):
         """The tracked file holds real captured weeks, not hardcoded rows."""
         history = json.loads(self.data_file.read_text(encoding="utf-8"))

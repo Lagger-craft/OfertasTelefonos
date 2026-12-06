@@ -164,6 +164,18 @@ a fresh capture to `data/price-history.json` and re-renders the tables. It is
 a testing shortcut for the machine owner — nothing listens beyond
 127.0.0.1, and only one collection may run at a time.
 
+## Model comparison (selectable catalog)
+
+The "Comparación de modelos" section renders a side-by-side table only for the
+phones you check in `#comparison-picker`. The catalog contains the four tracked
+Samsung models plus the **Motorola Edge 40**. Tracked models are checked by
+default and their "best current price" comes from the latest snapshot. The
+Motorola Edge 40 is spec-only — the collector does not search it, so its price
+cell reads "Sin seguimiento de precios en el snapshot" and its security window
+reads "Sin dato confirmado" (Motorola publishes no dated security pledge for
+this Chilean unit). Selections are pure client-side state: no extra network
+calls, nothing persisted.
+
 ## GitHub Pages
 
 The dashboard is compatible with GitHub Pages as a static site: once GitHub

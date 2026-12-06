@@ -48,6 +48,53 @@
       security_until: '2031-09',
     },
   };
+  // Selectable comparison catalog (T2/S1-S3): the tracked models plus the
+  // Motorola Edge 40 requested by the user. Tracked entries reuse
+  // MODEL_SPECS so the windows never drift. The Edge 40 values follow
+  // Motorola's published spec sheet (Dimensity 8020, 4400 mAh, 6.55" pOLED
+  // 144 Hz, 68 W; announced March 2023) — cross-checked against vendor and
+  // spec-site listings for "motorola edge 40 specifications" (GSMArena,
+  // PhoneArena, GSMchoice). Motorola does not publish a dated security
+  // window for the Chilean Edge 40, so security_until stays null and the
+  // table renders "Sin dato". tracked:false means the price collector does
+  // not search it; the price cell shows the no-tracking message instead of
+  // a fabricated offer.
+  const COMPARISON_DEFAULT = ['s23_fe', 's23', 's23_plus', 's24_fe'];
+  const COMPARISON_CATALOG = [
+    ...COMPARISON_DEFAULT.map((id) => ({
+      id,
+      label: {
+        s23: 'Galaxy S23',
+        s23_plus: 'Galaxy S23+',
+        s23_fe: 'Galaxy S23 FE',
+        s24_fe: 'Galaxy S24 FE',
+      }[id],
+      chip_variants: MODEL_SPECS[id].chip_variants,
+      battery_mah: MODEL_SPECS[id].battery_mah,
+      security_until: MODEL_SPECS[id].security_until,
+      tracked: true,
+    })),
+    {
+      id: 'motorola_edge_40',
+      label: 'Motorola Edge 40',
+      chip_variants: [{ chip: 'Dimensity 8020', region: 'todas las regiones' }],
+      battery_mah: 4400,
+      security_until: null,
+      tracked: false,
+    },
+  ];
+
+  // Resolves checked catalog ids to render order: unknown ids are dropped,
+  // duplicates ignored, order follows the catalog. null/undefined falls
+  // back to the default selection; an explicit empty array stays empty.
+  function comparisonSelection(selectedIds) {
+    if (!Array.isArray(selectedIds)) return [...COMPARISON_DEFAULT];
+    const chosen = new Set(selectedIds);
+    return COMPARISON_CATALOG
+      .map((entry) => entry.id)
+      .filter((id) => chosen.has(id));
+  }
+
   const HISTOGRAM_BINS = [
     { min: 0, max: 250000, label: 'Hasta $250k' },
     { min: 250001, max: 280000, label: '$250k–$280k' },
@@ -257,6 +304,9 @@
     budgetFor,
     MODEL_UPDATE_SUPPORT,
     MODEL_SPECS,
+    COMPARISON_CATALOG,
+    COMPARISON_DEFAULT,
+    comparisonSelection,
     updateMonthsLeft,
     liveSearchAvailability,
   };

@@ -275,3 +275,12 @@ h1 { max-width: 640px; margin-bottom: 24px; font-size: clamp(38px, 5.8vw, 72px);
 .comparison-table .comparison-battery { font: 15px var(--mono); }
 .comparison-table .comparison-support { font-size: 12.5px; }
 .comparison-table .empty-row td { color: var(--muted); }
+
+/* T2: selectable comparison catalog (chips follow the .tabs idiom). */
+.comparison-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.picker-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  font: 700 12px var(--mono); letter-spacing: .04em; cursor: pointer; }
+.picker-chip:hover { border-color: var(--mint); }
+.picker-chip input { accent-color: var(--mint); }
+.picker-chip:has(input:checked) { border-color: var(--mint); box-shadow: 3px 3px 0 #0d0d1e; }
