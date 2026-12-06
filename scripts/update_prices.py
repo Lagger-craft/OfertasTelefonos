@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Weekly refurbished Galaxy S23 / S23 FE price collector (stdlib only).
+"""Weekly refurbished Galaxy S23 / S23 FE / base Motorola Edge price collector.
 
 Collects offers through each merchant's published UCP/MCP product-discovery
 interface (read-only ``search_catalog`` tool), filters them to clearly
-refurbished S23 / S23 FE listings inside the accepted budget bands, and
-preserves dated snapshots in ``data/price-history.json`` keyed by ISO week
-and stable offer key.
+refurbished Galaxy S23 / S23 FE / S23+ / S24 FE and base Motorola Edge 40/50/60
+listings inside the accepted budget bands, and preserves dated snapshots in
+``data/price-history.json`` keyed by ISO week and stable offer key. Edge
+Pro/Fusion/Neo/Ultra variants are never classified as their base generation.
+
+Every successful run also writes one immutable dated daily JSON snapshot to
+``data/daily-snapshots/YYYY-MM-DD.json`` (the local calendar day): if that
+day file already exists it is kept untouched, so re-running never rewrites a
+published date. Both files are repository JSON for manual publishing to
+static GitHub Pages — no Actions, no automatic pushes, no API keys.
 
 Live collection requires UCP_AGENT_PROFILE_URL to point at the operator's
 own publicly hosted UCP agent profile URL; no default or placeholder profile
@@ -59,11 +66,19 @@ DEFAULT_QUERIES = (
     "Samsung Galaxy S23 FE reacondicionado",
     "Samsung Galaxy S23 Plus reacondicionado",
     "Samsung Galaxy S24 FE reacondicionado",
+    "Motorola Edge 40 reacondicionado",
+    "Motorola Edge 50 reacondicionado",
+    "Motorola Edge 60 reacondicionado",
 )
 DEFAULT_QUERY = DEFAULT_QUERIES[0]  # kept for the existing single-query --query option
-TRACKED_MODELS = ("s23", "s23_fe", "s23_plus", "s24_fe")
+# Edge keys mirror the dashboard comparison-catalog ids (motorola_edge_40) so
+# collected offers join the page without a mapping layer. Only base
+# generations are tracked; Pro/Fusion/Neo/Ultra stay untracked until a
+# source-backed catalog explicitly supports them.
+TRACKED_MODELS = ("s23", "s23_fe", "s23_plus", "s24_fe",
+                  "motorola_edge_40", "motorola_edge_50", "motorola_edge_60")
 MODELS_ENV = "S23_MODELS"
-MODELS_ENV_HELP = "comma-separated tracked model keys, e.g. s23,s24_fe"
+MODELS_ENV_HELP = "comma-separated tracked model keys, e.g. s23,motorola_edge_50"
 
 BUDGET_WITHIN_CLP = 340000
 BUDGET_NEAR_CLP = 370000
@@ -96,8 +111,34 @@ DEFAULT_HISTORY_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "data", "price-history.json"
 )
 
+# Daily snapshots live next to the history file, so a custom --history path
+# (and test temp dirs) never writes into the repository's data/ directory.
+DAILY_SNAPSHOTS_DIRNAME = "daily-snapshots"
+
 REFURBISHED_MARKERS = ("reacondicionad", "refurbished", "remanufacturad")
 ISO_WEEK_RE = re.compile(r"^\d{4}-W\d{2}$")
+EDGE_GENERATION_RE = re.compile(r"\bEDGE\s*(40|50|60)\b")
+# Narrow neutral metadata allowlist for the region between an Edge generation
+# number and the refurbished-condition marker: storage sizes, mobile network
+# generations, a dash separator, common colors, SIM wording and carrier
+# release status. Every token here is covered by a test example; an unknown
+# word in that region rejects the match — a false negative is preferred over
+# a false base attribution.
+EDGE_NEUTRAL_TOKEN_RE = re.compile(
+    r"^(?:\d+(?:GB|TB)|\d{1,2}G|-"
+    r"|GRIS|NEGRO|BLANCO|AZUL|VERDE"
+    r"|DUAL|SIM|LIBERADO)$")
+# Known variant families plus the unverified qualifiers already flagged by
+# review; rejected wherever they appear after the model number, including
+# after the refurbished-condition marker.
+EDGE_VARIANT_TOKENS = frozenset(
+    ("PRO", "FUSION", "NEO", "ULTRA", "PIONEER", "SMART", "LITE"))
+# Harmless punctuation wrapped around metadata tokens ("(256GB)", "256GB,",
+# "[Pro]") is stripped before classification; punctuation-only tokens are
+# ambiguous and reject the match.
+EDGE_PUNCTUATION_STRIP = "()[]{},.;:!?\"'"
+# "256 GB" is the same storage metadata as "256GB".
+EDGE_SPLIT_STORAGE_RE = re.compile(r"(?<=\d) +(?=(?:GB|TB)\b)")
 CONTAINER_KEYS = ("products", "items", "offers", "results", "listings", "entries", "catalog")
 NEST_KEYS = ("data", "result", "results", "catalog")
 TITLE_KEYS = ("title", "name", "productName", "product_title")
@@ -311,10 +352,55 @@ def budget_from_options(within_max: Any, near_max: Any,
     return Budget(within, near)
 
 
-def detect_model(text: str) -> str | None:
-    """Return the tracked S23/S23 FE/S23+/S24 FE model, else None.
+def _edge_model_key(upper: str, match: "re.Match[str]") -> str | None:
+    """Attribute an Edge generation only when its text is proven neutral.
 
-    Base S24, S24+, S24 Ultra and S23 Ultra are not tracked.
+    The text after the generation number is normalized (harmless punctuation
+    stripped, split storage units merged) and then checked in two passes:
+
+    * tokens before the first refurbished-condition marker must each be a
+      proven neutral metadata token from ``EDGE_NEUTRAL_TOKEN_RE``; an
+      unknown word there rejects the match — a false negative is preferred
+      over a false base attribution;
+    * the known variant/qualifier tokens from ``EDGE_VARIANT_TOKENS`` are
+      rejected wherever they appear, including after the condition marker.
+
+    Other listing text after the condition marker does not affect
+    attribution.
+    """
+    remainder = EDGE_SPLIT_STORAGE_RE.sub("", upper[match.end():])
+    normalized: list[str] = []
+    spec_region: list[str] = []
+    seen_marker = False
+    for raw in remainder.split():
+        token = raw.strip(EDGE_PUNCTUATION_STRIP)
+        if not token:
+            return None  # punctuation-only token: ambiguous, prefer no match
+        normalized.append(token)
+        if not seen_marker:
+            if any(marker in token.lower() for marker in REFURBISHED_MARKERS):
+                seen_marker = True
+            else:
+                spec_region.append(token)
+    if any(token in EDGE_VARIANT_TOKENS for token in normalized):
+        return None
+    for token in spec_region:
+        if not EDGE_NEUTRAL_TOKEN_RE.match(token):
+            return None
+    return f"motorola_edge_{match.group(1)}"
+
+
+def detect_model(text: str) -> str | None:
+    """Return the tracked model key, else None.
+
+    Samsung: only base S23 / S23 FE / S23+ / S24 FE (no S23 Ultra, base
+    S24, S24+ or S24 Ultra). Motorola: exactly the base Edge 40, Edge 50
+    and Edge 60 generations; between the number and the refurbished
+    condition marker only proven storage/network/color/SIM/seller-condition
+    metadata may follow, the known variant families and flagged unverified
+    qualifiers are rejected wherever they appear (including after the
+    marker), and any other unknown word there rejects the listing rather
+    than being misclassified as its base model.
     """
     upper = re.sub(r"\s+", " ", text.upper())
     if re.search(r"S\s*23\s*FE\b", upper):
@@ -327,6 +413,9 @@ def detect_model(text: str) -> str | None:
         return None
     if re.search(r"S\s*23\b", upper):
         return "s23"
+    edge = EDGE_GENERATION_RE.search(upper)
+    if edge:
+        return _edge_model_key(upper, edge)
     return None
 
 
@@ -944,21 +1033,45 @@ def load_history(path: str) -> dict:
     return history
 
 
-def save_history(path: str, history: dict) -> None:
-    payload = (json.dumps(history, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+def _atomic_write_json(path: str, payload: dict, prefix: str,
+                       replace: bool = True) -> bool:
+    """Write JSON via a same-directory temp file, then publish atomically.
+
+    ``replace=True`` (the weekly-history behavior) publishes with
+    ``os.replace``. ``replace=False`` publishes with ``os.link``: the link is
+    atomic and never replaces an existing target, so when another writer got
+    there first this returns False and the existing file wins untouched.
+    Returns True when this call wrote the target. The temp file lives in the
+    target's own directory, so the publish is always same-filesystem, and the
+    temp file is removed on every outcome.
+    """
+    data = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     directory = os.path.dirname(os.path.abspath(path)) or "."
     os.makedirs(directory, exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(prefix=".price-history-", suffix=".tmp", dir=directory)
+    fd, tmp_path = tempfile.mkstemp(prefix=prefix, suffix=".tmp", dir=directory)
     try:
         with os.fdopen(fd, "wb") as handle:
-            handle.write(payload)
+            handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
+        if not replace:
+            try:
+                os.link(tmp_path, path)  # atomic no-replace publish
+            except FileExistsError:
+                os.unlink(tmp_path)  # a concurrent or earlier run won
+                return False
+            os.unlink(tmp_path)
+            return True
         os.replace(tmp_path, path)
+        return True
     except BaseException:
         if os.path.exists(tmp_path):
             os.unlink(tmp_path)
         raise
+
+
+def save_history(path: str, history: dict) -> None:
+    _atomic_write_json(path, history, prefix=".price-history-")
 
 
 def iso_week(now: datetime) -> str:
@@ -970,6 +1083,14 @@ def _timestamp(now: datetime) -> str:
     return now.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
+def dedupe_offers(records: list[dict]) -> list[dict]:
+    """Latest observation of a stable key wins, ordered by key."""
+    by_key: dict[str, dict] = {}
+    for record in records:
+        by_key[record["key"]] = record
+    return [by_key[key] for key in sorted(by_key)]
+
+
 def apply_snapshot(history: dict, week: str, records: list[dict],
                    source_status: dict, now: datetime,
                    budget: Budget = DEFAULT_BUDGET) -> dict:
@@ -978,13 +1099,10 @@ def apply_snapshot(history: dict, week: str, records: list[dict],
     # This snapshot represents the latest collection, not a union of every
     # result seen during the week. Re-running replaces the current offer set
     # while the older ISO-week snapshots remain untouched.
-    offers: dict[str, dict] = {}
-    for record in records:  # latest observation of a stable key wins
-        offers[record["key"]] = record
     snapshots[week] = {
         "collected_at": _timestamp(now),
         "sources": dict(source_status),
-        "offers": [offers[key] for key in sorted(offers)],
+        "offers": dedupe_offers(records),
     }
     keep = sorted(snapshots, reverse=True)[:MAX_WEEKS]
     updated = dict(history)
@@ -996,11 +1114,66 @@ def apply_snapshot(history: dict, week: str, records: list[dict],
     return updated
 
 
+# --- immutable daily snapshots (S6/S7) -------------------------------------
+
+def default_daily_dir(history_path: str) -> str:
+    """Daily snapshots live next to the history file (``data/daily-snapshots``)."""
+    return os.path.join(os.path.dirname(os.path.abspath(history_path)),
+                        DAILY_SNAPSHOTS_DIRNAME)
+
+
+def daily_snapshot_path(directory: str, now: datetime) -> str:
+    """Path for the local calendar day a run belongs to: ``YYYY-MM-DD.json``."""
+    local_day = now.astimezone().date().isoformat()
+    return os.path.join(directory, f"{local_day}.json")
+
+
+def build_daily_snapshot(now: datetime, week: str, records: list[dict],
+                         source_status: dict, budget: Budget) -> dict:
+    """One day's collection as a self-contained JSON object for static Pages."""
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "date": now.astimezone().date().isoformat(),
+        "collected_at": _timestamp(now),
+        "week": week,
+        "budget": {"currency": BUDGET_CURRENCY,
+                   "within_max": budget.within_max,
+                   "near_max": budget.near_max},
+        "sources": dict(source_status),
+        "offers": dedupe_offers(records),
+    }
+
+
+def write_daily_snapshot(directory: str, now: datetime, week: str,
+                         records: list[dict], source_status: dict,
+                         budget: Budget) -> tuple[str, bool]:
+    """Write the day's snapshot at most once; an existing day file is kept.
+
+    Immutability rule: for a given local calendar day the first successful
+    run writes ``YYYY-MM-DD.json``; any later run the same day returns that
+    existing path untouched (``written=False``), so a published date never
+    changes. The existence check is only a fast path: the publish itself is
+    atomic with no replace (temp file + ``os.link``), so even two collector
+    runs racing through the check cannot overwrite each other — the loser
+    keeps the winner's file, cleans its temp file, and reports
+    ``written=False``. The weekly history keeps its own
+    replace-the-current-week behavior independently of this rule.
+    """
+    path = daily_snapshot_path(directory, now)
+    if os.path.exists(path):
+        return path, False
+    payload = build_daily_snapshot(now, week, records, source_status, budget)
+    written = _atomic_write_json(path, payload, prefix=".daily-snapshot-",
+                                 replace=False)
+    return path, written
+
+
 def run_collection(history_path: str, sources=DEFAULT_SOURCES, query: str | None = None,
                    profile: str | None = None, now: datetime | None = None,
                    budget: Budget | tuple[int, int] | None = None,
-                   models: tuple[str, ...] | None = None) -> dict:
-    """Collect from every source and persist one weekly snapshot.
+                   models: tuple[str, ...] | None = None,
+                   daily_dir: str | None = None) -> dict:
+    """Collect from every source and persist weekly + daily snapshots.
 
     UCP ``search_catalog`` is the primary, supported interface and needs an
     honest public profile URL. When no profile is configured at all, each
@@ -1009,6 +1182,12 @@ def run_collection(history_path: str, sources=DEFAULT_SOURCES, query: str | None
     errors surface directly so the operator can fix them. Raises before
     writing anything when every source fails, the existing history is
     unusable, or access is denied mid-run.
+
+    Besides the weekly history, every successful run writes one immutable
+    daily snapshot into ``daily_dir`` (or a ``daily-snapshots`` directory
+    next to the history file when it is None): ``YYYY-MM-DD.json`` for the
+    local calendar day of ``now``, and an existing day file is kept
+    untouched.
     """
     global ACTIVE_BUDGET
     effective_budget = (DEFAULT_BUDGET if budget is None
@@ -1059,12 +1238,19 @@ def run_collection(history_path: str, sources=DEFAULT_SOURCES, query: str | None
         updated = apply_snapshot(history, week, all_records, source_status, now,
                                  budget=effective_budget)
         save_history(history_path, updated)
+        effective_daily_dir = (default_daily_dir(history_path)
+                               if daily_dir is None else daily_dir)
+        daily_path, daily_written = write_daily_snapshot(
+            effective_daily_dir, now, week, all_records, source_status,
+            effective_budget)
         return {"week": week,
                 "offer_count": len(updated["snapshots"][week]["offers"]),
                 "sources": source_status,
                 "budget": (effective_budget.within_max,
                            effective_budget.near_max),
-                "models": tuple(effective_models)}
+                "models": tuple(effective_models),
+                "daily_snapshot": daily_path,
+                "daily_written": daily_written}
     finally:
         ACTIVE_BUDGET = previous_budget
 
@@ -1074,9 +1260,11 @@ def run_collection(history_path: str, sources=DEFAULT_SOURCES, query: str | None
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="update_prices",
-        description="Collect weekly refurbished Galaxy S23/S23 FE offers over the "
-                    "merchants' read-only UCP search_catalog tool and update "
-                    "data/price-history.json.")
+        description="Collect weekly refurbished Galaxy S23/S23 FE and base Motorola "
+                    "Edge 40/50/60 offers over the merchants' read-only UCP "
+                    "search_catalog tool, update data/price-history.json, and write "
+                    "the immutable daily snapshot to "
+                    "data/daily-snapshots/YYYY-MM-DD.json.")
     parser.add_argument("--history", default=DEFAULT_HISTORY_PATH,
                         help="path to price-history.json (default: %(default)s)")
     parser.add_argument("--source", action="append", dest="sources", metavar="SITE_ROOT",
@@ -1085,11 +1273,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--models", default=None,
                         metavar="KEYS",
                         help="comma-separated tracked model keys to record, e.g. "
-                             "s23,s24_fe (default: all tracked models; identity is "
-                             "%s)" % MODELS_ENV)
+                             "s23,motorola_edge_50 (default: all tracked models; "
+                             "identity is %s)" % MODELS_ENV)
     parser.add_argument("--query", default=None,
                         help="use one custom catalog search query (default: searches all tracked "
-                             "models: S23, S23 FE, S23+ and S24 FE)")
+                             "models: S23, S23 FE, S23+, S24 FE and the base Edge 40, "
+                             "Edge 50 and Edge 60)")
     parser.add_argument("--within-max", type=int, default=None,
                         metavar="CLP",
                         help=f"price cap accepted by default "
@@ -1117,6 +1306,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"saved {summary['offer_count']} offer(s) for {summary['week']} "
           f"to {args.history}")
+    daily_action = "wrote" if summary["daily_written"] else "kept"
+    print(f"{daily_action} daily snapshot {summary['daily_snapshot']}")
     return 0
 
 

@@ -1,8 +1,10 @@
 # S23 Precios — refurbished Galaxy S23 / S23 FE price tracker
 
 Local static page plus a daily, standard-library-only collector that records
-clearly refurbished Samsung Galaxy S23 and S23 FE offers inside the accepted
-budget, and preserves them as dated snapshots for the on-page charts. The code
+clearly refurbished Samsung Galaxy S23/S23 FE and base Motorola Edge 40/50/60
+offers inside the accepted budget, preserves them as dated weekly snapshots
+for the on-page charts, and writes an immutable dated daily JSON snapshot for
+manual publishing to GitHub Pages. The code
 is published at github.com/Lagger-craft/OfertasTelefonos, but all automation
 stays on this machine: no GitHub Actions, no automatic remote commits.
 
@@ -21,11 +23,23 @@ timer's environment file. The configured caps travel into
 `data/price-history.json` (`budget`), and the page reads them from there —
 no page hardcoded values.
 
-Tracked models: **Galaxy S23**, **Galaxy S23 FE**, **Galaxy S23+** and
-**Galaxy S24 FE**, all clearly identified as refurbished
-(`reacondicionado`, `refurbished`, `remanufactured`); items described merely
-as used / seminuevo / segunda mano are excluded, and so are the S23 Ultra,
-the base S24, S24+, S24 Ultra and any other non-tracked model.
+Tracked models: **Galaxy S23**, **Galaxy S23 FE**, **Galaxy S23+**,
+**Galaxy S24 FE** and exactly the base **Motorola Edge 40**, **Edge 50** and
+**Edge 60** (collector keys `motorola_edge_40`, `motorola_edge_50`,
+`motorola_edge_60` — the same ids the comparison catalog uses), all clearly
+identified as refurbished (`reacondicionado`, `refurbished`,
+`remanufactured`); items described merely as used / seminuevo / segunda mano
+are excluded, and so are the S23 Ultra, the base S24, S24+, S24 Ultra and any
+other non-tracked model. Motorola variants are never misclassified as their
+base generation. Between the generation number and the refurbished-condition
+marker only proven metadata may follow — storage (`256GB`, `256 GB`,
+`(256GB)`), network (`5G`), colors (`Gris`, `Negro`), `Dual SIM` and
+`Liberado`; any other word there rejects the listing. The known variant
+families **Edge Pro, Edge Fusion, Edge Neo, Edge Ultra**, plus the
+unverified qualifiers Lite, Pioneer and Smart, are rejected wherever they
+appear after the model, including after the condition marker —
+`Reacondicionado Pro` never classifies as base. Unknown listing text after
+the condition marker (e.g. `Con Detalles`) is ignored.
 
 ## Collector
 
@@ -53,6 +67,21 @@ the base S24, S24+, S24 Ultra and any other non-tracked model.
   atomically (temp file + `os.replace`), so a rejected or invalid response
   cannot corrupt existing JSON. A run where every source fails exits non-zero
   and leaves the file byte-identical.
+- Every successful run also writes one dated daily snapshot to
+  `data/daily-snapshots/YYYY-MM-DD.json` — the **local calendar day** of the
+  run, stored next to `price-history.json`, so a custom `--history` path
+  (and the test suite's temp dirs) stay isolated from the repository data.
+  Daily files are immutable: if the `YYYY-MM-DD.json` for that local calendar
+  day already exists, the **existing day file is kept** untouched and never
+  rewritten — only the first successful run of each local calendar day
+  writes it, and the publish is atomic and never replaces an existing file,
+  so even two collector runs racing the same day cannot overwrite each
+  other (the loser keeps the winner's file and reports no write). Later
+  runs that day still update the weekly history with their latest offers as
+  before. The daily JSON repeats the weekly snapshot
+  fields (`schema_version`, `collected_at`, `week`, `budget`, `sources`,
+  `offers`) plus `date`, so the static Pages site can serve it as plain
+  repository JSON.
 
 ### Required setup: UCP_AGENT_PROFILE_URL
 
@@ -78,8 +107,9 @@ UCP_AGENT_PROFILE_URL="https://your-profile-host.example/ucp.json" \
 Optional flags: `--history PATH`, `--source SITE_ROOT` (repeatable),
 `--query TEXT`, `--within-max CLP` (price cap; env `S23_WITHIN_MAX`),
 `--near-max CLP` (stretch band; env `S23_NEAR_MAX`), and `--models KEYS`
-(comma-separated tracked model keys, e.g. `s23,s24_fe`; env `S23_MODELS`;
-default: all four tracked models). The searches still cover every tracked
+(comma-separated tracked model keys, e.g. `s23,motorola_edge_50`; env
+`S23_MODELS`; default: all seven tracked models — S23, S23 FE, S23+, S24 FE,
+Edge 40, Edge 50, Edge 60). The default searches still cover every tracked
 model; `--models` only narrows which recorded offers are saved.
 
 ### Manufacturer support windows shown on the page
@@ -104,7 +134,9 @@ systemctl --user enable --now s23-prices.timer
 ```
 
 The timer runs `scripts/update_prices.py` every day at 09:45
-(`Persistent=true`, so a missed run happens on the next boot). Put
+(`Persistent=true`, so a missed run happens on the next boot) and each
+successful run writes that day's immutable
+`data/daily-snapshots/YYYY-MM-DD.json` alongside the weekly history. Put
 `UCP_AGENT_PROFILE_URL=...` in `~/.config/s23precios/env` (that file stays
 outside the project) to use the supported UCP interface; without it the
 collectors use their robots-permitted public products.json fallback. Inspect
@@ -170,10 +202,12 @@ The "Comparación de modelos" section renders a side-by-side table only for the
 phones you check in `#comparison-picker`. The catalog contains the four tracked
 Samsung models plus the **Motorola Edge 40**. Tracked models are checked by
 default and their "best current price" comes from the latest snapshot. The
-Motorola Edge 40 is spec-only — the collector does not search it, so its price
-cell reads "Sin seguimiento de precios en el snapshot" and its security window
-reads "Sin dato confirmado" (Motorola publishes no dated security pledge for
-this Chilean unit). Selections are pure client-side state: no extra network
+base Edge generations are now searched by the collector, but the comparison
+table still shows the spec-only price cell "Sin seguimiento de precios en el
+snapshot" for the **Motorola Edge 40** until the page wires collected Edge
+offers into that table; its security window reads "Sin dato confirmado"
+(Motorola publishes no dated security pledge for this Chilean unit).
+Selections are pure client-side state: no extra network
 calls, nothing persisted.
 
 ## GitHub Pages
@@ -189,9 +223,14 @@ only in the loopback server above, so on the hosted page the **BUSCAR AHORA**
 button explains the limitation instead of calling anything. The hosted
 snapshot is refreshed manually: run the collector locally (the daily systemd
 timer, `python3 scripts/update_prices.py`, or `./start-website.sh` with
-BUSCAR AHORA) and publish the updated `data/price-history.json` in a normal
-commit; Pages republishes from the repository. No GitHub Actions workflow and
-no automatic remote commit is involved — automation stays on this machine.
+BUSCAR AHORA) and publish the updated `data/price-history.json` plus the
+day's `data/daily-snapshots/YYYY-MM-DD.json` in a normal commit; Pages
+republishes from the repository. Daily snapshots exist for this manual
+publishing flow: each file is immutable for its local calendar day (the
+existing day file is kept, so re-running the collector the same day never
+changes what you publish), and the collector itself never runs Actions,
+never makes an automatic remote commit, and needs no API key — automation
+stays on this machine.
 
 ## Tests
 
@@ -205,7 +244,11 @@ node --test tests/dashboard-core.test.cjs
 Python tests cover S1/S2: refurbished classification, exact budget boundaries,
 UCP request parsing and variant normalization, Shopify `products.json`
 repackaging and its fallback run, processor mapping, trusted links, failure
-isolation, access-denial stops, and idempotent bounded weekly history. Node
+isolation, access-denial stops, and idempotent bounded weekly history, plus
+T3 (S4/S6/S9): exact base Edge 40/50/60 classification with
+Pro/Fusion/Neo/Ultra rejection, the daily snapshot filename/local date,
+per-day immutability, and preserved weekly history when offers exist or not.
+Node
 tests cover the dashboard's budget bands, latest-snapshot selection, current
 offers, price histogram, trend series, processor labeling, and model price
 comparisons. All automated tests use fixtures and make no network calls.
@@ -228,5 +271,25 @@ comparisons. All automated tests use fixtures and make no network calls.
       ]
     }
   }
+}
+```
+
+Daily snapshots (`data/daily-snapshots/YYYY-MM-DD.json`) carry the same offer
+objects for one immutable local calendar day (written once; an existing day
+file is kept):
+
+```json
+{
+  "schema_version": 1,
+  "date": "2026-02-09",
+  "collected_at": "2026-02-09T12:00:00+00:00",
+  "week": "2026-W07",
+  "budget": {"currency": "CLP", "within_max": 340000, "near_max": 370000},
+  "sources": {"https://reusecl.myshopify.com": "ok"},
+  "offers": [
+    {"key": "...", "source": "...", "model": "motorola_edge_50",
+     "model_code": null, "processor": "unknown", "title": "...", "price": 299990,
+     "currency": "CLP", "band": "within_budget", "available": true, "url": "..."}
+  ]
 }
 ```

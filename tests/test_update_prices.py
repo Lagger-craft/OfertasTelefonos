@@ -3,7 +3,10 @@
 Covers S1 (refurbished classification and exact budget boundaries) and
 S2 (UCP/MCP request parsing, product normalization/filtering, failure
 isolation, idempotent weekly snapshots, and unchanged history on
-rejected/invalid data) from odd/tasks/s23-weekly-price-tracking.md.
+rejected/invalid data) from odd/tasks/s23-weekly-price-tracking.md, plus
+T3/S4/S6/S9 from odd/tasks/galaxy-edge-performance-prices.md (exact base
+Motorola Edge 40/50/60 classification and immutable dated daily JSON
+snapshots next to the weekly history).
 
 All source interactions are mocked; no network access happens here.
 """
@@ -15,6 +18,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import types
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -265,7 +269,9 @@ class ClassificationTests(unittest.TestCase):
         self.assertIn("s23 fe", joined)
         self.assertIn("s23 plus", joined)
         self.assertIn("s24 fe", joined)
-        self.assertGreaterEqual(len(up.DEFAULT_QUERIES), 4)
+        for generation in ("edge 40", "edge 50", "edge 60"):
+            self.assertIn(generation, joined, msg=generation)
+        self.assertGreaterEqual(len(up.DEFAULT_QUERIES), 7)
 
     def test_price_band_accepts_custom_budget(self):
         self.assertEqual(up.price_band(310000, 300000, 320000), up.BAND_NEAR)
@@ -886,6 +892,195 @@ class SnapshotHistoryTests(CollectorTestCase):
         self.assertNotIn("2023-W52", snapshots)
 
 
+# ---------------------------------------------------------------------------
+# S6/S7/S9 — immutable dated daily JSON snapshots for static Pages publishing
+# ---------------------------------------------------------------------------
+
+class DailySnapshotTests(CollectorTestCase):
+    """One immutable JSON file per local calendar day, next to the history.
+
+    Immutability rule under test: for a given local calendar day the first
+    successful run writes `daily-snapshots/YYYY-MM-DD.json` and any existing
+    day file is kept untouched forever, while the weekly history keeps its
+    existing replace-the-current-week behavior.
+    """
+
+    def run_once(self, catalog=None, now=FIXED_NOW, daily_dir=None):
+        catalog = {"products": GOOD_ITEMS} if catalog is None else catalog
+        self.use_transport([{"root": REUSE_ROOT, "endpoint": REUSE_ENDPOINT,
+                             "catalog": catalog}])
+        return up.run_collection(str(self.history_path), sources=(REUSE_ROOT,),
+                                 profile=PROFILE, now=now, daily_dir=daily_dir)
+
+    def daily_dir(self) -> Path:
+        return Path(self.history_path).parent / up.DAILY_SNAPSHOTS_DIRNAME
+
+    def test_daily_snapshot_filename_and_date_use_the_local_calendar_day(self):
+        self.write_history(initial_history())
+        summary = self.run_once()
+        expected_date = FIXED_NOW.astimezone().date().isoformat()
+        path = self.daily_dir() / f"{expected_date}.json"
+        self.assertEqual(summary["daily_snapshot"], str(path))
+        self.assertTrue(path.is_file(), msg=str(path))
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["schema_version"], 1)
+        self.assertEqual(payload["date"], expected_date)
+        self.assertEqual(payload["week"], WEEK)
+        self.assertEqual(payload["collected_at"], "2026-02-09T12:00:00+00:00")
+        self.assertEqual(payload["budget"],
+                         {"currency": "CLP", "within_max": 340000,
+                          "near_max": 370000})
+        self.assertEqual(payload["sources"], {REUSE_ROOT: "ok"})
+        self.assertEqual(len(payload["offers"]), 2)
+        self.assertTrue(all(o["url"].startswith("https://")
+                            for o in payload["offers"]))
+
+    def test_local_date_is_not_the_utc_date(self):
+        # 23:30 UTC on 2026-02-09 is already 2026-02-10 in UTC+14.
+        os.environ["TZ"] = "Etc/GMT-14"
+        if hasattr(time, "tzset"):
+            time.tzset()
+            self.addCleanup(time.tzset)
+        self.addCleanup(os.environ.pop, "TZ", None)
+        self.write_history(initial_history())
+        summary = self.run_once(now=datetime(2026, 2, 9, 23, 30,
+                                             tzinfo=timezone.utc))
+        self.assertTrue(summary["daily_snapshot"].endswith("2026-02-10.json"),
+                        summary["daily_snapshot"])
+
+    def test_second_run_same_day_keeps_the_published_snapshot(self):
+        self.write_history(initial_history())
+        first = self.run_once()
+        path = Path(first["daily_snapshot"])
+        first_bytes = path.read_bytes()
+        # Same local day, different observed offers: the weekly snapshot still
+        # reflects the latest run, but the published day file must not change.
+        changed = [dict(GOOD_ITEMS[0], price="330000")]
+        second = self.run_once(catalog={"products": changed})
+        self.assertEqual(path.read_bytes(), first_bytes)
+        self.assertFalse(second["daily_written"])
+        self.assertEqual(second["daily_snapshot"], str(path))
+        offers = self.read_json()["snapshots"][WEEK]["offers"]
+        self.assertEqual(len(offers), 1)
+        self.assertEqual(offers[0]["price"], 330000)
+
+    def test_existing_day_file_is_kept_verbatim(self):
+        day = FIXED_NOW.astimezone().date().isoformat()
+        self.daily_dir().mkdir(parents=True)
+        sentinel = self.daily_dir() / f"{day}.json"
+        sentinel.write_text('{"published": true}\n', encoding="utf-8")
+        self.write_history(initial_history())
+        summary = self.run_once()
+        self.assertEqual(sentinel.read_bytes(), b'{"published": true}\n')
+        self.assertEqual(summary["daily_snapshot"], str(sentinel))
+        self.assertFalse(summary["daily_written"])
+        # the weekly history still records this run (unchanged behavior)
+        self.assertIn(WEEK, self.read_json()["snapshots"])
+
+    def test_explicit_daily_dir_writes_there_instead_of_the_default(self):
+        custom = Path(self.tmp.name) / "pages" / "snapshots"
+        self.write_history(initial_history())
+        summary = self.run_once(daily_dir=str(custom))
+        path = custom / f"{FIXED_NOW.astimezone().date().isoformat()}.json"
+        self.assertEqual(summary["daily_snapshot"], str(path))
+        self.assertTrue(path.is_file())
+        self.assertFalse(self.daily_dir().exists())
+
+    def test_run_without_offers_keeps_weekly_and_daily_behavior(self):
+        self.write_history(initial_history())
+        summary = self.run_once(catalog={"products": []})
+        self.assertEqual(summary["offer_count"], 0)
+        history = self.read_json()
+        self.assertEqual(history["snapshots"][WEEK]["offers"], [])
+        self.assertEqual(history["last_collected_at"], "2026-02-09T12:00:00+00:00")
+        daily = json.loads(Path(summary["daily_snapshot"]).read_text(encoding="utf-8"))
+        self.assertEqual(daily["offers"], [])
+        self.assertEqual(daily["week"], WEEK)
+        self.assertEqual(daily["sources"], {REUSE_ROOT: "ok"})
+
+    def test_failed_run_writes_no_daily_snapshot(self):
+        self.write_history(initial_history())
+        before = self.read_raw()
+        self.use_transport([{"root": REUSE_ROOT, "endpoint": REUSE_ENDPOINT,
+                             "catalog": {"error": "x"}}])
+        with self.assertRaises(up.UpdatePricesError):
+            up.run_collection(str(self.history_path), sources=(REUSE_ROOT,),
+                              profile=PROFILE, now=FIXED_NOW, daily_dir=None)
+        self.assertEqual(self.read_raw(), before)
+        self.assertFalse(self.daily_dir().exists())
+
+    def test_weekly_history_schema_is_unchanged_with_edge_offers(self):
+        edge_item = {"id": "edge-50", "title": "Motorola Edge 50 256GB Reacondicionado",
+                     "price": "299990",
+                     "url": "https://reusecl.myshopify.com/products/edge-50"}
+        self.write_history(initial_history())
+        self.run_once(catalog={"products": [edge_item]})
+        history = self.read_json()
+        self.assertEqual(set(history),
+                         {"schema_version", "budget", "last_collected_at", "snapshots"})
+        snapshot = history["snapshots"][WEEK]
+        self.assertEqual(set(snapshot), {"collected_at", "sources", "offers"})
+        offer = snapshot["offers"][0]
+        self.assertEqual(set(offer),
+                         {"key", "source", "model", "model_code", "processor",
+                          "title", "price", "currency", "band", "available", "url"})
+        self.assertEqual(offer["model"], "motorola_edge_50")
+        self.assertEqual(offer["url"],
+                         "https://reusecl.myshopify.com/products/edge-50")
+
+    def test_race_keeps_the_first_published_day_file(self):
+        """Two collectors passing the exists check cannot overwrite each other.
+
+        Deterministic interleaving: writer A observes "no file yet", writer B
+        (a second collector process) then completes its whole publish inside
+        A's race window, and only afterwards does A attempt its own publish.
+        The loser must report ``written=False``, keep the winner's bytes,
+        remove its temp file, and behave the same on a later sequential run.
+        """
+        records_a = up.normalize_catalog({"products": GOOD_ITEMS}, REUSE_ROOT)
+        records_b = up.normalize_catalog(
+            {"products": [dict(GOOD_ITEMS[0], price="330000")]}, REUSE_ROOT)
+        self.assertNotEqual(records_a, records_b)
+        status = {REUSE_ROOT: "ok"}
+        day = FIXED_NOW.astimezone().date().isoformat()
+        path = str(self.daily_dir() / f"{day}.json")
+        probes = {"count": 0}
+        real_exists = os.path.exists
+        b_result: dict = {}
+
+        def racing_exists(candidate):
+            if candidate == path and probes["count"] == 0:
+                probes["count"] += 1
+                # writer B runs its complete publish during A's race window
+                b_result["value"] = up.write_daily_snapshot(
+                    str(self.daily_dir()), FIXED_NOW, WEEK, records_b,
+                    status, up.DEFAULT_BUDGET)
+                return False  # A's existence check happened before B published
+            return real_exists(candidate)
+
+        with mock.patch.object(os.path, "exists", racing_exists):
+            a_result = up.write_daily_snapshot(
+                str(self.daily_dir()), FIXED_NOW, WEEK, records_a,
+                status, up.DEFAULT_BUDGET)
+
+        self.assertEqual(b_result["value"], (path, True))
+        self.assertEqual(a_result, (path, False))  # the loser never wins
+        winner_bytes = Path(path).read_bytes()
+        winner = json.loads(winner_bytes.decode("utf-8"))
+        self.assertEqual(winner["offers"], up.dedupe_offers(records_b))
+        self.assertNotEqual(winner["offers"], up.dedupe_offers(records_a))
+        # repeated same-day behavior: a later sequential run keeps the file
+        third = up.write_daily_snapshot(
+            str(self.daily_dir()), FIXED_NOW, WEEK, records_a,
+            status, up.DEFAULT_BUDGET)
+        self.assertEqual(third, (path, False))
+        self.assertEqual(Path(path).read_bytes(), winner_bytes)
+        # both writers cleaned up their temp files
+        leftovers = [name for name in os.listdir(self.daily_dir())
+                     if name.endswith(".tmp")]
+        self.assertEqual(leftovers, [])
+
+
 class BudgetConfigTests(CollectorTestCase):
     """S4/S5: the buyer sets the price cap and the stretch band themselves."""
 
@@ -948,7 +1143,7 @@ class BudgetConfigTests(CollectorTestCase):
 
 
 class ModelsOptionTests(CollectorTestCase):
-    """The buyer picks which tracked phones to search for (default: all four)."""
+    """The buyer picks which tracked phones to search for (default: all seven)."""
 
     def test_models_option_resolution_and_validation(self):
         self.assertEqual(up.models_from_options(None, {}), up.TRACKED_MODELS)
@@ -989,6 +1184,133 @@ class ModelsOptionTests(CollectorTestCase):
         snapshot = self.read_json()["snapshots"][WEEK]
         self.assertEqual({o["model"] for o in snapshot["offers"]}, {"s23"})
         self.assertEqual(summary["offer_count"], 1)
+
+
+# ---------------------------------------------------------------------------
+# S4/S9 — base Motorola Edge 40/50/60 in the tracked model set
+# ---------------------------------------------------------------------------
+
+class EdgeModelTests(unittest.TestCase):
+    """Exactly the base Edge 40/50/60 generations are tracked; variants are not."""
+
+    def test_detect_model_recognizes_base_edge_generations(self):
+        for title, key in (
+            ("Motorola Edge 40 256GB Reacondicionado", "motorola_edge_40"),
+            ("MOTOROLA EDGE 50 5G Reacondicionado", "motorola_edge_50"),
+            ("motorola edge 60 reacondicionado", "motorola_edge_60"),
+            ("Edge 50 Refurbished", "motorola_edge_50"),
+            ("Motorola Edge40 - Reacondicionado", "motorola_edge_40"),
+        ):
+            self.assertEqual(up.detect_model(title), key, msg=title)
+
+    def test_detect_model_rejects_edge_variants_and_other_generations(self):
+        for title in (
+            "Motorola Edge 40 Pro Reacondicionado",
+            "Motorola Edge 40 Fusion Reacondicionado",
+            "Motorola Edge 40 Ultra Reacondicionado",
+            "Motorola Edge 50 Pro Reacondicionado",
+            "Motorola Edge 50 Fusion Reacondicionado",
+            "Motorola Edge 50 Neo Reacondicionado",
+            "Motorola Edge 50 Ultra Reacondicionado",
+            "Motorola Edge 60 Pro Reacondicionado",
+            "Motorola Edge 60 Fusion Reacondicionado",
+            "Motorola Edge 60 Neo Reacondicionado",
+            "Motorola Edge 40X Reacondicionado",
+            "Motorola Edge 30 Reacondicionado",
+            "Motorola Edge 2024 Reacondicionado",
+        ):
+            self.assertIsNone(up.detect_model(title), msg=title)
+
+    def test_detect_model_rejects_punctuated_and_unknown_qualifiers(self):
+        """Verifier cases: any suffix after the generation number that is not a
+        proven storage/network spec must not classify as the base model."""
+        for title in (
+            "Motorola Edge 50 (Pro)",
+            "Edge 50 · Pro",
+            "Edge 50 [Pro]",
+            "Edge 50/P Pro",
+            "Edge 50 Pioneer",
+            "Edge 50 Smart",
+            "Edge 40 Lite",
+        ):
+            self.assertIsNone(up.detect_model(title), msg=title)
+
+    def test_normalize_offer_rejects_qualifier_suffixes(self):
+        base = {"id": "edge-q", "price": "250000",
+                "url": "https://reusecl.myshopify.com/products/edge-q"}
+        for title in (
+            "Motorola Edge 50 (Pro) Reacondicionado",
+            "Edge 50 Pioneer Reacondicionado",
+            "Motorola Edge 40 Lite Reacondicionado",
+        ):
+            with self.subTest(title=title):
+                self.assertIsNone(
+                    up.normalize_offer({**base, "title": title}, REUSE_ROOT))
+
+    def test_detect_model_accepts_realistic_base_metadata(self):
+        """Defect 1: recognized product metadata must not reject a base model."""
+        for title, key in (
+            ("Motorola Edge 50 256GB Gris Reacondicionado", "motorola_edge_50"),
+            ("Motorola Edge 50 256GB Negro Reacondicionado", "motorola_edge_50"),
+            ("Motorola Edge 50 256GB Azul Reacondicionado", "motorola_edge_50"),
+            ("Motorola Edge 40 Blanco Reacondicionado", "motorola_edge_40"),
+            ("Motorola Edge 60 Verde Reacondicionado", "motorola_edge_60"),
+            ("Motorola Edge 50 256GB Dual SIM Reacondicionado", "motorola_edge_50"),
+            ("Motorola Edge 50 256GB Liberado Reacondicionado", "motorola_edge_50"),
+            ("Motorola Edge 50 (256GB) Reacondicionado", "motorola_edge_50"),
+            ("Motorola Edge 50 256 GB Reacondicionado", "motorola_edge_50"),
+            ("Motorola Edge 50 256GB, Gris Reacondicionado", "motorola_edge_50"),
+        ):
+            self.assertEqual(up.detect_model(title), key, msg=title)
+
+    def test_normalize_offer_accepts_realistic_base_metadata(self):
+        record = up.normalize_offer(
+            {"id": "edge-meta", "price": "250000",
+             "url": "https://reusecl.myshopify.com/products/edge-meta",
+             "title": "Motorola Edge 50 256GB Gris Reacondicionado"}, REUSE_ROOT)
+        self.assertEqual(record["model"], "motorola_edge_50")
+        self.assertEqual(record["band"], "within_budget")
+
+    def test_detect_model_rejects_variants_after_the_condition_marker(self):
+        """Defect 2: a variant keyword after the refurbished marker still
+        disqualifies the base model."""
+        for title in (
+            "Motorola Edge 50 Reacondicionado Pro",
+            "Motorola Edge 50 Reacondicionado (Neo)",
+            "Motorola Edge 40 Refurbished Ultra",
+            "Motorola Edge 60 Reacondicionado Fusion",
+            "Motorola Edge 50 Reacondicionado Pioneer",
+            "Motorola Edge 50 Reacondicionado Smart",
+            "Motorola Edge 40 Reacondicionado Lite",
+        ):
+            self.assertIsNone(up.detect_model(title), msg=title)
+
+    def test_normalize_offer_tracks_base_edge_and_drops_variants(self):
+        base = {"id": "edge-40", "price": "250000",
+                "url": "https://reusecl.myshopify.com/products/edge-40"}
+        record = up.normalize_offer(
+            {**base, "title": "Motorola Edge 40 256GB Reacondicionado"}, REUSE_ROOT)
+        self.assertEqual(record["model"], "motorola_edge_40")
+        self.assertEqual(record["band"], "within_budget")
+        self.assertIsNone(record["model_code"])
+        self.assertEqual(record["processor"], "unknown")
+        for variant in ("Pro", "Fusion", "Neo", "Ultra"):
+            with self.subTest(variant=variant):
+                self.assertIsNone(up.normalize_offer(
+                    {**base, "id": f"edge-{variant}",
+                     "title": f"Motorola Edge 50 {variant} Reacondicionado"},
+                    REUSE_ROOT))
+
+    def test_edge_models_are_tracked_keys_covered_by_default_queries(self):
+        self.assertEqual(up.TRACKED_MODELS[-3:],
+                         ("motorola_edge_40", "motorola_edge_50", "motorola_edge_60"))
+        self.assertEqual(up.models_from_options("motorola_edge_50", {}),
+                         ("motorola_edge_50",))
+        with self.assertRaises(up.UpdatePricesError):
+            up.models_from_options("edge_40", {})  # the short form is not a tracked key
+        joined = " ".join(up.DEFAULT_QUERIES).lower()
+        for generation in ("edge 40", "edge 50", "edge 60"):
+            self.assertIn(generation, joined, msg=generation)
 
 
 class MainCliTests(CollectorTestCase):
@@ -1050,7 +1372,10 @@ class MainCliTests(CollectorTestCase):
         self.assertEqual(queries, ["Samsung Galaxy S23 reacondicionado",
                                    "Samsung Galaxy S23 FE reacondicionado",
                                    "Samsung Galaxy S23 Plus reacondicionado",
-                                   "Samsung Galaxy S24 FE reacondicionado"])
+                                   "Samsung Galaxy S24 FE reacondicionado",
+                                   "Motorola Edge 40 reacondicionado",
+                                   "Motorola Edge 50 reacondicionado",
+                                   "Motorola Edge 60 reacondicionado"])
         self.assertIn("s23", {offer["model"] for offer in offers})
         self.assertEqual(summary["offer_count"], 2)
 
@@ -1130,6 +1455,30 @@ class WorkflowAndDocsTests(unittest.TestCase):
         self.assertIn("Mercado Libre", text)
         self.assertIn("python3 -m unittest discover -s tests -v", text)
         self.assertIn("node --test tests/dashboard-core.test.cjs", text)
+
+    def test_readme_documents_edge_models_and_daily_snapshots(self):
+        """T3 (S4/S6/S9): the README explains base Edge tracking, the
+        immutable daily snapshot file, and its manual Pages publication."""
+        text = self.readme.read_text(encoding="utf-8")
+        self.assertIn("Motorola Edge 40", text)
+        self.assertIn("Edge 50", text)
+        self.assertIn("Edge 60", text)
+        self.assertIn("daily-snapshots/YYYY-MM-DD.json", text)
+        self.assertIn("existing day file is kept", text)
+        self.assertIn("never replaces an existing file", text)
+        self.assertIn("unverified qualifier", text)
+        self.assertIn("including after the condition marker", text)
+        self.assertIn("Dual SIM", text)
+        self.assertIn("local calendar day", text)
+        for banned in ("workflow_dispatch", "contents: write", "git push",
+                       "Actions variable", ".github/workflows"):
+            self.assertNotIn(banned, text, msg=banned)
+
+    def test_cli_help_documents_edge_models_and_daily_snapshots(self):
+        # argparse wraps help at spaces and hyphens, so compare without layout.
+        help_flat = re.sub(r"\s+", "", up.build_parser().format_help())
+        for token in ("Edge40", "Edge50", "Edge60", "daily-snapshots"):
+            self.assertIn(token, help_flat, msg=token)
 
 
 class RetryPolicyTests(unittest.TestCase):
