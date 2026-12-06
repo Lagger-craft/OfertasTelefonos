@@ -1073,8 +1073,19 @@ class WorkflowAndDocsTests(unittest.TestCase):
         self.assertIn("systemd user timer", readme_text)
         self.assertIn("s23-prices.timer", readme_text)
         for banned in ("workflow_dispatch", "contents: write", "git push",
-                       "GitHub Pages", "Actions variable", ".github/workflows"):
+                       "Actions variable", ".github/workflows"):
             self.assertNotIn(banned, readme_text, msg=banned)
+        # T1: GitHub Pages hosting itself is in scope, so the README must
+        # document the hosted edition and its live-search limitation while
+        # the local-only automation ban above stays in force.
+        self.assertIn("GitHub Pages", readme_text)
+        self.assertIn("Live search is not available on GitHub Pages", readme_text)
+
+    def test_pages_edition_explains_static_snapshot_without_live_search(self):
+        html = (SITE_ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("GitHub Pages", html)
+        self.assertIn("no ofrece búsqueda en vivo", html)
+        self.assertIn("data/price-history.json", html)
 
     def test_data_file_is_valid_history(self):
         """The tracked file holds real captured weeks, not hardcoded rows."""

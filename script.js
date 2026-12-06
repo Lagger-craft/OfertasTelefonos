@@ -487,6 +487,13 @@ async function runSearchNow() {
   const button = byId('run-search');
   const status = byId('run-search-status');
   if (!button || !status || button.disabled) return;
+  const availability = core.liveSearchAvailability(window.location);
+  if (!availability.available) {
+    // GitHub Pages (and file://) have no local collector to call: explain the
+    // limitation instead of POSTing to an endpoint that does not exist there.
+    status.textContent = availability.message;
+    return;
+  }
   button.disabled = true;
   status.textContent = 'Buscando ofertas en la última ronda de tiendas…';
   try {

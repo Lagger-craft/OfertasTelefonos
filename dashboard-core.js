@@ -211,6 +211,38 @@
     return Math.max(0, remainingMax - elapsed);
   }
 
+  // Whether the page can trigger a live collection (T1/S4/S5). Only the
+  // loopback server exposes POST /api/run-search; GitHub Pages serves the
+  // committed snapshot without live search, and file:// cannot fetch at all,
+  // so both report the limitation and how to refresh the snapshot instead.
+  function liveSearchAvailability(locationLike) {
+    const location = locationLike || {};
+    const protocol = typeof location.protocol === 'string' ? location.protocol : '';
+    const hostname = typeof location.hostname === 'string'
+      ? location.hostname.trim().toLowerCase() : '';
+    const loopback = hostname === 'localhost' || hostname === '127.0.0.1' ||
+      hostname === '::1' || hostname === '[::1]';
+    if (loopback && (protocol === 'http:' || protocol === 'https:')) {
+      return {
+        mode: 'local',
+        available: true,
+        message: 'Búsqueda en vivo disponible: el servidor local ejecuta el recolector.',
+      };
+    }
+    if (protocol === 'file:') {
+      return {
+        mode: 'file',
+        available: false,
+        message: 'Abri la web con ./start-website.sh: el buscador de la página sólo funciona servida en local (http://localhost:8000).',
+      };
+    }
+    return {
+      mode: 'static',
+      available: false,
+      message: 'Sin búsqueda en vivo en esta versión estática (por ejemplo, GitHub Pages): la página sólo lee el snapshot data/price-history.json del repositorio. Actualizalo en local (./start-website.sh con BUSCAR AHORA o scripts/update_prices.py con el timer diario) y publicá el archivo actualizado.',
+    };
+  }
+
   return {
     WITHIN_BUDGET_MAX,
     NEAR_BUDGET_MAX,
@@ -226,5 +258,6 @@
     MODEL_UPDATE_SUPPORT,
     MODEL_SPECS,
     updateMonthsLeft,
+    liveSearchAvailability,
   };
 });

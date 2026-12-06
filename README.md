@@ -164,6 +164,23 @@ a fresh capture to `data/price-history.json` and re-renders the tables. It is
 a testing shortcut for the machine owner — nothing listens beyond
 127.0.0.1, and only one collection may run at a time.
 
+## GitHub Pages
+
+The dashboard is compatible with GitHub Pages as a static site: once GitHub
+Pages is enabled for this repository, the hosted page reads the committed
+`data/price-history.json` snapshot and renders the same tables and charts as
+the local preview. It makes no direct browser
+API call and contains no API key.
+
+Live search is not available on GitHub Pages: `POST /api/run-search` exists
+only in the loopback server above, so on the hosted page the **BUSCAR AHORA**
+button explains the limitation instead of calling anything. The hosted
+snapshot is refreshed manually: run the collector locally (the daily systemd
+timer, `python3 scripts/update_prices.py`, or `./start-website.sh` with
+BUSCAR AHORA) and publish the updated `data/price-history.json` in a normal
+commit; Pages republishes from the repository. No GitHub Actions workflow and
+no automatic remote commit is involved — automation stays on this machine.
+
 ## Tests
 
 Run from the `S23Precios` directory:

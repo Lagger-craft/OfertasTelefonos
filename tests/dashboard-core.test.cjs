@@ -12,6 +12,7 @@ const {
   MODEL_UPDATE_SUPPORT,
   MODEL_SPECS,
   updateMonthsLeft,
+  liveSearchAvailability,
 } = require('../dashboard-core.js');
 
 const makeOffer = (model, price, extra = {}) => ({
@@ -201,4 +202,26 @@ test('update months left counts whole months and clamps to zero', () => {
   assert.equal(updateMonthsLeft('unknown_model', new Date()), null);
   // 'now' is optional and module-wide controllable by the caller.
   assert.equal(updateMonthsLeft('s23'), updateMonthsLeft('s23', new Date()));
+});
+
+test('static hosting (GitHub Pages) has no live search and explains how the snapshot updates', () => {
+  const pages = liveSearchAvailability({ protocol: 'https:', hostname: 'lagger-craft.github.io' });
+  assert.equal(pages.available, false);
+  assert.equal(pages.mode, 'static');
+  assert.match(pages.message, /GitHub Pages/);
+  assert.match(pages.message, /data\/price-history\.json/);
+  assert.match(pages.message, /local/);
+  const file = liveSearchAvailability({ protocol: 'file:', hostname: '' });
+  assert.equal(file.available, false);
+  assert.match(file.message, /start-website\.sh/);
+});
+
+test('loopback local server keeps the live search path', () => {
+  for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {
+    const local = liveSearchAvailability({ protocol: 'http:', hostname });
+    assert.equal(local.available, true, hostname);
+    assert.equal(local.mode, 'local', hostname);
+  }
+  const external = liveSearchAvailability({ protocol: 'https:', hostname: 'example.com' });
+  assert.equal(external.available, false);
 });

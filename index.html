@@ -36,6 +36,7 @@
           <button type="button" class="button button-primary" id="run-search">BUSCAR AHORA <span aria-hidden="true">⟳</span></button>
         </div>
         <p class="fine-print" id="run-search-status" aria-live="polite">Precios referenciales: pueden cambiar o agotarse.</p>
+        <p class="fine-print" id="pages-note">Dos versiones de la misma página: la versión estática (por ejemplo, GitHub Pages) lee el snapshot data/price-history.json del repositorio y no ofrece búsqueda en vivo; la local (./start-website.sh) sí ejecuta BUSCAR AHORA. Para preparar un snapshot actualizado para publicar en Pages, corré el recolector local — abrí ./start-website.sh y hacé clic en BUSCAR AHORA, o ejecutá python3 scripts/update_prices.py, o dejá correr el timer diario — y después publicá el archivo actualizado data/price-history.json.</p>
       </div>
       <div class="hero-art" aria-label="Ilustración pixel art de un teléfono Galaxy">
         <div class="pixel-spark spark-one" aria-hidden="true">✦</div>
