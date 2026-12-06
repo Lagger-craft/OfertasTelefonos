@@ -159,3 +159,11 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
   `odd/github-pages-phone-comparison/tasks` (locator
   `odd/tasks/github-pages-phone-comparison.md`) is PENDING because `mem_save`
   is unavailable in this session; it has not been saved.
+- L13 (2026-12-06): delivery done under explicit user request — pushed
+  `feature/phone-comparison-pages` and fast-forwarded `main` to b927d09 on
+  origin; enabled GitHub Pages via API (source `main`, path `/`, legacy
+  build; no GitHub Actions). Live at
+  https://lagger-craft.github.io/OfertasTelefonos/ (index 200, snapshot
+  `data/price-history.json` 200). Portfolio card updated + pushed
+  (Lagger-craft/portfolio 2327539). Native review approved this slice
+  (lineage review-b8126dfde8ab2cda, acknowledged); T2 remains pending.
