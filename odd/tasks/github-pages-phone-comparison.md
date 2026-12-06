@@ -46,7 +46,7 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` | Te
 
 | ID | Spec | Route | Status | Depends on | Commit |
 |----|------|-------|--------|------------|--------|
-| T1 | S1, S4, S5 | gentle-ai-worker | done | — | b6a2ca5 |
+| T1 | S1, S4, S5 | gentle-ai-worker | done | — | see L11 |
 | T2 | S1, S2, S3 | gentle-ai-worker | pending | T1 | pending |
 
 - **T1 — Pages-compatible static snapshot dashboard + tests/docs**: make the
