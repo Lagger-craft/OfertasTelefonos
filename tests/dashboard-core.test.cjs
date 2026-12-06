@@ -248,6 +248,185 @@ test('motorola edge 40 catalog entry has verified specs and no price tracking', 
   assert.equal(entry.security_until, null);
 });
 
+// --- T4 (S1/S3/S4/S6/S7): comparison data layer + daily snapshot reader ----
+// comparison-data.js is required inside each test (not at the top of the
+// file) so a missing module surfaces as individual failing tests instead of
+// masking the whole suite while the module does not exist yet.
+const comparisonData = () => require('../comparison-data.js');
+
+const dailySnapshot = (overrides = {}) => ({
+  schema_version: 1,
+  date: '2026-02-16',
+  collected_at: '2026-02-16T09:45:00+00:00',
+  week: '2026-W08',
+  budget: { currency: 'CLP', within_max: 340000, near_max: 370000 },
+  sources: { 'https://reusecl.myshopify.com': 'ok' },
+  offers: [makeOffer('motorola_edge_50', 299990)],
+  ...overrides,
+});
+
+test('comparison catalog covers the base Motorola Edge 40, 50 and 60 only', () => {
+  const edgeIds = COMPARISON_CATALOG
+    .map((entry) => entry.id)
+    .filter((id) => id.startsWith('motorola_'));
+  assert.deepEqual(edgeIds, ['motorola_edge_40', 'motorola_edge_50', 'motorola_edge_60']);
+  const labels = COMPARISON_CATALOG
+    .filter((entry) => entry.id.startsWith('motorola_'))
+    .map((entry) => entry.label).join(' | ');
+  // Variants (Pro/Fusion/Neo/Ultra) may not be catalogued without source data.
+  assert.doesNotMatch(labels, /Pro|Fusion|Neo|Ultra/i);
+  // The default selection stays the Galaxy models: new entries never change it.
+  assert.deepEqual(comparisonSelection(null), COMPARISON_DEFAULT);
+  assert.deepEqual(comparisonSelection(['motorola_edge_60']), ['motorola_edge_60']);
+});
+
+test('edge 50 and 60 catalog entries carry no unverified spec or benchmark data', () => {
+  for (const id of ['motorola_edge_50', 'motorola_edge_60']) {
+    const entry = COMPARISON_CATALOG.find((model) => model.id === id);
+    assert.ok(entry, id);
+    assert.match(entry.label, new RegExp(id.slice(-2)));
+    assert.deepEqual(entry.chip_variants, [], `${id} chips`);
+    assert.equal(entry.battery_mah, null, `${id} battery`);
+    assert.equal(entry.security_until, null, `${id} security`);
+    assert.equal(entry.tracked, false, `${id} tracked`);
+  }
+});
+
+test('no benchmark score is shipped before a source verifies it', () => {
+  const { benchmarkEvidence, BENCHMARK_EVIDENCE } = comparisonData();
+  assert.deepEqual(BENCHMARK_EVIDENCE, []);
+  for (const entry of COMPARISON_CATALOG) {
+    const evidence = benchmarkEvidence(entry.id);
+    assert.equal(evidence.status, 'unverified', entry.id);
+    assert.deepEqual(evidence.scores, [], entry.id);
+    assert.deepEqual(evidence.sources, [], entry.id);
+    assert.ok(evidence.message && evidence.message.length > 0, entry.id);
+  }
+});
+
+test('benchmark records are accepted only with source labels (no fabrication)', () => {
+  const { validateBenchmarkRecord, benchmarkEvidence } = comparisonData();
+  const sourced = {
+    model: 's23',
+    scores: [{
+      metric: 'single_core',
+      value: 1800,
+      sources: [{ label: 'Fuente verificada', url: 'https://example.com/review' }],
+    }],
+  };
+  assert.deepEqual(validateBenchmarkRecord(sourced), { valid: true, errors: [] });
+  assert.deepEqual(
+    validateBenchmarkRecord({ model: 's23', scores: [{ metric: 'single_core', value: 1800 }] }),
+    { valid: false, errors: ['score_missing_sources'] });
+  assert.deepEqual(
+    validateBenchmarkRecord({
+      model: 's23',
+      scores: [{ metric: 'single_core', value: 1800, sources: [{ label: '   ' }] }],
+    }),
+    { valid: false, errors: ['source_missing_label'] });
+  assert.deepEqual(
+    validateBenchmarkRecord({
+      model: 'motorola_edge_99',
+      scores: [{ metric: 'single_core', value: 1, sources: [{ label: 'x' }] }],
+    }),
+    { valid: false, errors: ['unknown_model'] });
+  assert.deepEqual(
+    validateBenchmarkRecord({ model: 's23', scores: [] }),
+    { valid: false, errors: ['scores_empty'] });
+  // A record without sources never turns into evidence, whatever the caller passes.
+  const polluted = benchmarkEvidence('s23', [
+    { model: 's23', scores: [{ metric: 'single_core', value: 1800 }] },
+  ]);
+  assert.equal(polluted.status, 'unverified');
+  assert.deepEqual(polluted.scores, []);
+  assert.deepEqual(polluted.sources, []);
+  // An id outside the catalog is an honest unknown state, never fabricated data.
+  assert.equal(benchmarkEvidence('motorola_edge_99').status, 'unknown_model');
+});
+
+test('valid daily snapshot is read with its full T3 shape preserved', () => {
+  const { readDailySnapshot } = comparisonData();
+  const result = readDailySnapshot(dailySnapshot());
+  assert.equal(result.status, 'ok');
+  assert.equal(result.reason, 'valid');
+  assert.equal(result.snapshot.schema_version, 1);
+  assert.equal(result.snapshot.date, '2026-02-16');
+  assert.equal(result.snapshot.collected_at, '2026-02-16T09:45:00+00:00');
+  assert.equal(result.snapshot.week, '2026-W08');
+  assert.deepEqual(result.snapshot.budget,
+    { currency: 'CLP', within_max: 340000, near_max: 370000 });
+  assert.deepEqual(result.snapshot.sources, { 'https://reusecl.myshopify.com': 'ok' });
+  assert.equal(result.snapshot.offers.length, 1);
+  assert.equal(result.snapshot.offers[0].model, 'motorola_edge_50');
+  assert.equal(result.snapshot.offers[0].price, 299990);
+  // The file content reaches the reader as JSON text too.
+  const fromText = readDailySnapshot(JSON.stringify(dailySnapshot()));
+  assert.equal(fromText.status, 'ok');
+  assert.equal(fromText.snapshot.week, '2026-W08');
+});
+
+test('absent daily snapshot returns a safe no-data result', () => {
+  const { readDailySnapshot } = comparisonData();
+  for (const raw of [undefined, null]) {
+    const result = readDailySnapshot(raw);
+    assert.equal(result.status, 'no_data');
+    assert.equal(result.reason, 'absent');
+    assert.equal(result.snapshot, null);
+  }
+});
+
+test('malformed daily snapshots never throw and never invent data', () => {
+  const { readDailySnapshot } = comparisonData();
+  const cases = [
+    ['broken JSON text', 'no es json {', 'malformed'],
+    ['empty text', '', 'malformed'],
+    ['numeric text', '42', 'invalid'],
+    ['array instead of object', [dailySnapshot()], 'invalid'],
+    ['unsupported schema_version', dailySnapshot({ schema_version: 2 }), 'invalid'],
+    ['missing date', dailySnapshot({ date: undefined }), 'invalid'],
+    ['bad date', dailySnapshot({ date: '16-02-2026' }), 'invalid'],
+    ['missing collected_at', dailySnapshot({ collected_at: '' }), 'invalid'],
+    ['bad week', dailySnapshot({ week: '2026-08' }), 'invalid'],
+    ['offers not an array', dailySnapshot({ offers: 'none' }), 'invalid'],
+    ['offers with broken entry', dailySnapshot({ offers: [null] }), 'invalid'],
+    ['offer without integer price', dailySnapshot({ offers: [{ model: 's23', price: 'caro' }] }), 'invalid'],
+    ['sources not an object', dailySnapshot({ sources: ['ok'] }), 'invalid'],
+    ['budget missing caps', dailySnapshot({ budget: { currency: 'CLP' } }), 'invalid'],
+    ['budget inverted bands', dailySnapshot({ budget: { currency: 'CLP', within_max: 300000, near_max: 200000 } }), 'invalid'],
+  ];
+  for (const [name, raw, reason] of cases) {
+    const result = readDailySnapshot(raw);
+    assert.equal(result.status, 'no_data', name);
+    assert.equal(result.reason, reason, name);
+    assert.equal(result.snapshot, null, name);
+  }
+});
+
+test('comparison rows reuse the catalog and add local prices plus benchmark state', () => {
+  const { comparisonRows } = comparisonData();
+  const rows = comparisonRows(['motorola_edge_50', 's23', 'nope'], [
+    makeOffer('motorola_edge_50', 299990),
+    makeOffer('motorola_edge_50', 400000), // above the stretch band
+    makeOffer('s23', 320000),
+    makeOffer('s23', 300000, { available: false }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.id), ['s23', 'motorola_edge_50']);
+  assert.equal(rows[0].best_price, 320000);
+  assert.equal(rows[1].best_price, 299990);
+  assert.equal(rows[1].label, 'Motorola Edge 50');
+  assert.equal(rows[1].battery_mah, null);
+  assert.equal(rows[1].benchmark.status, 'unverified');
+  // Default selection and empty offers stay honest: no price, no score.
+  const defaults = comparisonRows(null, []);
+  assert.deepEqual(defaults.map((row) => row.id), COMPARISON_DEFAULT);
+  assert.ok(defaults.every((row) => row.best_price === null));
+  // Buyer caps narrow which local offers can become a best price.
+  const capped = comparisonRows(['s23'],
+    [makeOffer('s23', 310000), makeOffer('s23', 330000)],
+    { within_max: 300000, near_max: 320000 });
+  assert.equal(capped[0].best_price, 310000);
+});
+
 test('comparisonSelection filters to the catalog, keeps catalog order, falls back to default', () => {
   assert.deepEqual(
     comparisonSelection(['motorola_edge_40', 's23']),

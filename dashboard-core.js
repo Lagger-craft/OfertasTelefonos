@@ -48,17 +48,26 @@
       security_until: '2031-09',
     },
   };
-  // Selectable comparison catalog (T2/S1-S3): the tracked models plus the
-  // Motorola Edge 40 requested by the user. Tracked entries reuse
+  // Selectable comparison catalog (T2/T4/S1-S3): the tracked models plus the
+  // base Motorola Edge generations the user selected (Edge 40, 50 and 60 —
+  // no Pro/Fusion/Neo/Ultra variant may be listed without source support).
+  // The tracked models reuse
   // MODEL_SPECS so the windows never drift. The Edge 40 values follow
   // Motorola's published spec sheet (Dimensity 8020, 4400 mAh, 6.55" pOLED
   // 144 Hz, 68 W; announced March 2023) — cross-checked against vendor and
   // spec-site listings for "motorola edge 40 specifications" (GSMArena,
   // PhoneArena, GSMchoice). Motorola does not publish a dated security
   // window for the Chilean Edge 40, so security_until stays null and the
-  // table renders "Sin dato". tracked:false means the price collector does
-  // not search it; the price cell shows the no-tracking message instead of
-  // a fabricated offer.
+  // table renders "Sin dato". Edge 50 and Edge 60 have no verified spec
+  // sheet yet (T2 is blocked), so their chip_variants stay empty and
+  // battery/security stay null: the table renders the honest "Sin dato"
+  // state instead of an invented specification, and no benchmark value
+  // lives in the catalog at all (see comparison-data.js benchmarkEvidence).
+  // `tracked` marks the models whose best price the current page pipeline
+  // (MODELS) renders: tracked:false shows the no-price-tracking message
+  // instead of a fabricated offer. The collector does search the base Edge
+  // generations (scripts/update_prices.py TRACKED_MODELS); wiring those
+  // collected offers into the table belongs to T5.
   const COMPARISON_DEFAULT = ['s23_fe', 's23', 's23_plus', 's24_fe'];
   const COMPARISON_CATALOG = [
     ...COMPARISON_DEFAULT.map((id) => ({
@@ -79,6 +88,24 @@
       label: 'Motorola Edge 40',
       chip_variants: [{ chip: 'Dimensity 8020', region: 'todas las regiones' }],
       battery_mah: 4400,
+      security_until: null,
+      tracked: false,
+    },
+    {
+      // No source-backed spec verified yet (T2 blocked): empty chips and
+      // null battery/security are the honest "no data" state, never a guess.
+      id: 'motorola_edge_50',
+      label: 'Motorola Edge 50',
+      chip_variants: [],
+      battery_mah: null,
+      security_until: null,
+      tracked: false,
+    },
+    {
+      id: 'motorola_edge_60',
+      label: 'Motorola Edge 60',
+      chip_variants: [],
+      battery_mah: null,
       security_until: null,
       tracked: false,
     },

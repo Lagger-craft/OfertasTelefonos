@@ -200,14 +200,18 @@ a testing shortcut for the machine owner — nothing listens beyond
 
 The "Comparación de modelos" section renders a side-by-side table only for the
 phones you check in `#comparison-picker`. The catalog contains the four tracked
-Samsung models plus the **Motorola Edge 40**. Tracked models are checked by
+Samsung models plus exactly the base **Motorola Edge 40**, **Edge 50** and
+**Edge 60** (no Pro/Fusion/Neo/Ultra variant is listed without source data).
+Tracked models are checked by
+
 default and their "best current price" comes from the latest snapshot. The
 base Edge generations are now searched by the collector, but the comparison
 table still shows the spec-only price cell "Sin seguimiento de precios en el
-snapshot" for the **Motorola Edge 40** until the page wires collected Edge
-offers into that table; its security window reads "Sin dato confirmado"
-(Motorola publishes no dated security pledge for this Chilean unit).
-Selections are pure client-side state: no extra network
+snapshot" for the three Edge rows until the page wires collected Edge
+offers into that table; their security window reads "Sin dato confirmado"
+(Motorola publishes no dated security pledge for these units) and the Edge 50
+and Edge 60 chips/battery read "Sin dato" because no spec sheet source has
+been verified yet. Selections are pure client-side state: no extra network
 calls, nothing persisted.
 
 ## GitHub Pages
@@ -251,7 +255,11 @@ per-day immutability, and preserved weekly history when offers exist or not.
 Node
 tests cover the dashboard's budget bands, latest-snapshot selection, current
 offers, price histogram, trend series, processor labeling, and model price
-comparisons. All automated tests use fixtures and make no network calls.
+comparisons, plus T4 (S3/S6/S7): the base Edge 40/50/60 catalog entries with
+no unverified spec, benchmark records accepted only with source labels (no
+fabricated score ever becomes evidence), and the daily snapshot reader's
+valid/absent/malformed results. All automated tests use fixtures and make no
+network calls.
 
 ## Data format
 
@@ -293,3 +301,31 @@ file is kept):
   ]
 }
 ```
+
+### Comparison data layer (`comparison-data.js`)
+
+The page-side data layer is a thin module over `dashboard-core.js`: it
+reuses `COMPARISON_CATALOG`/`comparisonSelection` instead of keeping a second
+copy of model data, and exposes three readers for the upcoming comparison
+page:
+
+- `readDailySnapshot(raw)` reads one daily snapshot (object or JSON text)
+  and answers `{"status": "ok", "reason": "valid", "snapshot": {...}}` with
+  the full T3 shape (`schema_version`, `date`, `collected_at`, `week`,
+  `budget`, `sources`, `offers`). Absent input answers
+  `{"status": "no_data", "reason": "absent", "snapshot": null}`; unparseable or
+  structurally invalid input answers the same safe no-data result with
+  `reason` `"malformed"` or `"invalid"` — never partial or invented data.
+  The weekly `data/price-history.json` parsing contract is unchanged.
+- `benchmarkEvidence(id[, records])` returns the source-aware benchmark state
+  for a catalog id: `status` `"unverified"` with empty `scores`/`sources`
+  (the shipped state while no benchmark source is verified), `"verified"`
+  only for records that pass `validateBenchmarkRecord`, or
+  `"unknown_model"` for ids outside the catalog. Benchmark records look like
+  `{"model": "...", "scores": [{"metric": "...", "value": 1500, "sources": [{"label": "...", "url": "..."}]}]}`;
+  a score without a source label is rejected, so no numeric benchmark value
+  can appear without a citation.
+- `comparisonRows(selectedIds, offers[, budget])` builds one row per
+  selected catalog id (catalog order): the spec fields, the honest
+  `best_price` from the provided local offers that fit the buyer's bands
+  (`null` when there is none) and the `benchmark` state above.

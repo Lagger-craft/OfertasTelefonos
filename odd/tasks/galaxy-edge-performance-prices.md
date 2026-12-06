@@ -1,6 +1,6 @@
 # Feature: galaxy-edge-performance-prices
 Objective: redesign OfertasTelefonos around comparing performance between Samsung Galaxy S and Motorola Edge (Edge 40, 50, 60), showing sourced benchmark evidence, locally collected prices, and retained live retailer links, with daily dated price snapshots published to GitHub Pages.
-Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` (default) | Test runners: `node --test tests/dashboard-core.test.cjs`, `python3 -m unittest discover -s tests -v` | Forecast: about 400 authored changed lines (advisory estimate, not a cap; this document grants no delivery authorization).
+Branch: `feature/phone-comparison-redesign` (based on `c97f27680bad2e0eab3191dcaf3326a6cb10fb80`) | Delivery strategy: `ask-on-risk` (default) | Test runners: `node --test tests/dashboard-core.test.cjs`, `python3 -m unittest discover -s tests -v` | Forecast: about 400 authored changed lines (advisory estimate, not a cap; this document grants no delivery authorization).
 
 ## Specs
 
@@ -31,6 +31,18 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` (def
   default `ask-on-risk` strategy, verified with the two test runners named in
   the header; the ~400-line forecast is advisory, not a cap, and no delivery
   authorization is granted by this document.
+- S12 (new human request, verbatim in L20; selected options in L21):
+  modularize the project and clean up the old code by rebuilding the entire
+  visible site on a new branch, removing only superseded visible UI while
+  preserving the local collector, weekly/daily history, and live retailer
+  links — no data or collector behavior is removed. Selected: `Toda la
+  interfaz visible` (replace all visible panels, while preserving the local
+  collector, weekly/daily history, and live retailer links) and `Abandonar
+  T3 y seguir en unidades chicas`. Work proceeds on
+  `feature/phone-comparison-redesign` (based on
+  `c97f27680bad2e0eab3191dcaf3326a6cb10fb80`) in reviewable smaller work
+  units with separate bounded commits; around-400-line slices are advisory,
+  not a cap.
 
 ## Tasks
 
@@ -38,13 +50,17 @@ Branch: `feature/phone-comparison-pages` | Delivery strategy: `ask-on-risk` (def
 |-----|--------------|-----------------------------------------------|-----------------------|---------|
 | T1  | S1, S10      | —                                             | ~60                   | blocked |
 | T2  | S1, S2, S3   | —                                             | ~100                  | blocked |
-| T3  | S1, S4, S6, S7, S9 | —                                             | ~120                  | in_progress |
-| T4  | S1, S5, S8, S9, S10 | T3; T1 alternative `01-duel-split` selected | ~120          | planned |
+| T3  | S1, S4, S6, S7, S9 | —                                             | ~120                  | done |
+| T4  | S1, S3, S4, S6, S7 | T3 (done)                                      | ~120                  | in_progress |
+| T5  | S1, S5, S9, S10, S12 | T4                                             | ~120                  | pending |
 
-Sequential dependencies: **T3 -> T4**; T2 is blocked pending benchmark
-sources and is decoupled from T3 (see L16/L17); **T1 artboard selection is
-resolved (`01-duel-split`), so T4 no longer awaits a visual-direction choice**.
-T1 runs parallel to T2/T3 and gates only T4.
+Sequential dependencies: **T4 -> T5**; T3's code/tests outcome is done (see
+L19, L23, L24) with native review of `c97f276` abandoned by the user, not
+approved; T2 stays blocked on unavailable benchmark sources and decoupled
+(see L16/L17) — benchmark values remain absent until T2 source evidence is
+available; T1 stays blocked only on the unavailable canvas (the selected
+`01-duel-split` remains). T4 and T5 run on `feature/phone-comparison-redesign`
+as separate bounded commits.
 
 - **T1 — design-system sync + three comparison-focused visual alternatives**:
   sync with the project design system and author three comparison-focused
@@ -67,18 +83,30 @@ T1 runs parallel to T2/T3 and gates only T4.
   Est. ~120 authored changed lines (advisory). Depends on: — (decoupled from
   T2 per L17: local price collection and daily snapshot generation use the
   user-selected base generations and the existing Edge 40 ID independently
-  of benchmark score data; no variants may be invented). Status:
-  **in_progress**.
-- **T4 — implement selected visual direction + cross-family comparison
-  display**: implement the selected T1 alternative (`01-duel-split`) and display, for both
-  families, cited benchmark evidence (S3), locally collected prices (S4), and
-  retained live retailer links (S5), with responsive and accessibility
-  coverage; no Actions/automatic pushes (S8). Until T2 is unblocked, the
-  display may show empty benchmark/no-source states — never fabricated
-  scores. Verify with `node --test tests/dashboard-core.test.cjs` and `python3
-  -m unittest discover -s tests -v`. Est. ~120 authored changed lines
-  (advisory). Depends on: T3; the T1 alternative `01-duel-split` is selected,
-  so no visual-direction choice remains outstanding.
+  of benchmark score data; no variants may be invented). Status: **done**
+  for the code/tests outcome — parent full Python suite `Ran 95 tests ...
+  OK`, independent verifier met S4/S6/S7/S9 and Risk item 4 with residual
+  advisories, commit `c97f27680bad2e0eab3191dcaf3326a6cb10fb80`. Native
+  review of `c97f276` was abandoned by the user after host timeouts, not
+  approved (`reason=operator_disposition`, `actor=pi`, committed; no review
+  approval).
+- **T4 — modular comparison data, snapshot reader, and empty benchmark
+  states**: modularize the comparison data handling, the weekly/daily
+  snapshot reader, and the empty benchmark/no-source states (never
+  fabricated scores; benchmark values remain absent until T2 source
+  evidence is available) on `feature/phone-comparison-redesign`, as a
+  separate bounded commit from T5. Verify with `node --test
+  tests/dashboard-core.test.cjs` and `python3 -m unittest discover -s tests
+  -v`. Est. ~120 authored changed lines (advisory). Depends on: T3 (done).
+  Status: **in_progress**.
+- **T5 — rebuild all visible UI and retire superseded panels**: rebuild the
+  entire visible site using the selected `01-duel-split` design per `Toda la
+  interfaz visible`, retiring only superseded visible UI panels while
+  preserving the local collector, weekly/daily history, and live retailer
+  links; no data or collector behavior is removed. On
+  `feature/phone-comparison-redesign` in its own bounded commit after T4.
+  Est. ~120 authored changed lines (advisory). Depends on: T4. Status:
+  **pending**.
 
 Line estimates are authored changed lines and advisory only: tasks around 400
 lines are guidance, not a cap. This document authorizes no delivery.
@@ -153,3 +181,47 @@ lines are guidance, not a cap. This document authorizes no delivery.
   inspect with untrackedScope=exclude showed the exact three tracked T3
   paths (`scripts/update_prices.py`, `tests/test_update_prices.py`,
   `README.md`).
+- L19 (T3 commit): `c97f27680bad2e0eab3191dcaf3326a6cb10fb80` is the T3
+  slice boundary on `feature/phone-comparison-pages`; it contains 860
+  authored changed lines (including the task spec plus code/tests/docs),
+  exceeding the ~400-line advisory because collector behavior, tests and
+  docs form one coherent unit — the forecast is advisory, not a hard cap.
+  T3 remains in_progress pending the native assess of committed candidate
+  `c97f27680bad2e0eab3191dcaf3326a6cb10fb80` against parent
+  `02d739d76cf2fb80ef2ed8c19847b93a5f4bca19`. The Engram mirror remains
+  pending/unavailable; not retried.
+- L20 (verbatim new human request): "Haz revisiones acotadas para poder
+  seguir trabajando. En esste caso como el proyecto es bastante grande se
+  podria hacer modular y limpiar lo viejo, ademas de crear una nueva rama
+  para evitar problemas con el cambio de la web."
+- L21 (selected options): `Toda la interfaz visible` (replace all visible
+  panels, while preserving the local collector, weekly/daily history, and
+  live retailer links) and `Abandonar T3 y seguir en unidades chicas`.
+- L22 (branch): the now-created `feature/phone-comparison-redesign` (based
+  on `c97f27680bad2e0eab3191dcaf3326a6cb10fb80`) replaces
+  `feature/phone-comparison-pages` for T4/T5; earlier logs keep the previous
+  branch as recorded history.
+- L23 (T3 disposition/abandon record): native review of `c97f276` was
+  abandoned by the user after host timeouts — not approved:
+  `reason=operator_disposition`, `actor=pi`, committed; no review approval.
+  T3's code/tests outcome is **done**. The Engram mirror remains
+  unavailable/pending; not retried.
+- L24 (T3 verification evidence): parent full Python suite
+  `python3 -m unittest discover -s tests -v` observed `Ran 95 tests ... OK`;
+  the independent verifier reports S4/S6/S7/S9 and Risk item 4 met with
+  residual conservative-title false-negative advisories; commit
+  `c97f27680bad2e0eab3191dcaf3326a6cb10fb80`.
+- L25 (T4 verification evidence): the writer added the modular
+  `comparison-data.js` data/snapshot-reader API (reusing
+  `COMPARISON_CATALOG`/`comparisonSelection`, plus the base Edge 40/50/60
+  catalog entries) on `feature/phone-comparison-redesign` (L22). The parent
+  independently ran `node --test tests/dashboard-core.test.cjs` observing
+  **30 tests, 30 pass, 0 fail**; the writer reports `python3 -m unittest
+  discover -s tests -v` ran **95 tests, OK**, and `git diff --check`
+  passed. **No numeric benchmark value or source claim was added** (T2 stays
+  blocked; empty/unverified states only) and **no visible layout has been
+  rebuilt yet** (T5 owns it): T4 stays **in_progress** pending its ODD
+  work-unit commit and the native assessment (RDD on). T1/T2 stay blocked,
+  T3 stays done with the user-directed native review abandonment caveat
+  (L23), T5 stays pending. The Engram mirror remains unavailable/pending;
+  not retried.
