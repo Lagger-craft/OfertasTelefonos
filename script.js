@@ -32,6 +32,19 @@ const BOARD_BAND_CLASSES = {
   over: 'band-over',
 };
 const BOARD_REFRESH_TEXT = 'La página se actualiza sola mientras exista una captura más nueva.';
+const STOCK_CHECK_DELAY_MS = 300;
+const STOCK_CHIP_LABELS = {
+  in_stock: 'Disponible',
+  out_of_stock: 'Agotado',
+  unknown: 'Sin verificar',
+  na: 'Verificación no disponible',
+};
+const STOCK_CHIP_CLASSES = {
+  in_stock: 'chip-ok',
+  out_of_stock: 'chip-out',
+  unknown: 'chip-unknown',
+  na: 'chip-na',
+};
 const DAILY_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 let weeklyHistory = null;
 let lastFetchAt = 0;
@@ -69,10 +82,16 @@ function renderPriceBoard(rows, note) {
       go.setAttribute('aria-hidden', 'true');
       go.textContent = '↗';
       item.append(go);
+      const chip = document.createElement('span');
+      chip.className = 'stock-chip';
+      chip.dataset.state = 'checking';
+      chip.textContent = 'Verificando…';
+      item.append(chip);
     }
     return item;
   });
   board.replaceChildren(...items);
+  checkLinkedStock(board);
   let noteNode = byId('price-board-note');
   if (!noteNode) {
     noteNode = document.createElement('p');
@@ -81,6 +100,49 @@ function renderPriceBoard(rows, note) {
   }
   noteNode.textContent = note || '';
   return true;
+}
+
+function stockChipTime(checkedAt) {
+  const date = new Date(checkedAt);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleTimeString('es-CL', {
+    hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago',
+  });
+}
+
+function setStockChip(chip, state, title) {
+  if (!STOCK_CHIP_LABELS[state]) return;
+  chip.textContent = STOCK_CHIP_LABELS[state];
+  chip.dataset.state = state;
+  chip.className = `stock-chip ${STOCK_CHIP_CLASSES[state]}`;
+  chip.title = title || '';
+}
+
+// The local server verifies linked offers one at a time: static hosting has
+// no endpoint, so a failed check becomes an honest chip, never a thrown error.
+async function checkLinkedStock(board) {
+  const chips = Array.from(board.querySelectorAll('.stock-chip[data-state="checking"]'));
+  for (let index = 0; index < chips.length; index += 1) {
+    if (index) await new Promise((resolve) => setTimeout(resolve, STOCK_CHECK_DELAY_MS));
+    const chip = chips[index];
+    const url = chip.parentElement && chip.parentElement.getAttribute('href');
+    if (!url) {
+      setStockChip(chip, 'na');
+      continue;
+    }
+    try {
+      const response = await fetch('/api/stock-check?url=' + encodeURIComponent(url));
+      if (!response || !response.ok) throw new Error('HTTP');
+      const result = await response.json();
+      if (!result || result.ok !== true) throw new Error('respuesta incompleta');
+      const state = ['in_stock', 'out_of_stock', 'unknown'].includes(result.state)
+        ? result.state : 'unknown';
+      const time = stockChipTime(result.checked_at);
+      setStockChip(chip, state, time ? `Verificado ${time}` : 'Sin verificar');
+    } catch {
+      setStockChip(chip, 'na');
+    }
+  }
 }
 
 function boardNoteFor(source, history) {

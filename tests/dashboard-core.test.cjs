@@ -1493,6 +1493,13 @@ test('script source pins the daily snapshot path and the automatic refresh', () 
   assert.match(script, /row\.url/);
 });
 
+// S12: the board asks the local server for live stock and marks linked rows.
+test('script source pins the live stock check endpoint and the per-row chip', () => {
+  const script = readProjectFile('script.js');
+  assert.match(script, /stock-check/);
+  assert.match(script, /stock-chip/);
+});
+
 // --- Price board store links (T13 follow-up): each row links to the store
 // page of the exact offer behind its price, using the canonical validator.
 test('price board links the exact offer behind each price to its store page', () => {
