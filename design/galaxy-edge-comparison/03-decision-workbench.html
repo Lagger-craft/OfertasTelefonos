@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Mesa de decisión — Galaxy S vs Motorola Edge</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f6f3ff; --ink-strong: #fff; --muted: #aaa7c2;
+    --bg: #15152b; --panel: #20203b; --panel-light: #292947; --line: #454565;
+    --violet: #b9a1ff; --mint: #a7f3d0; --yellow: #ffe084; --coral: #ff9a9a;
+    --text-body: #cbc9dc; --on-mint: #17162a; --row-divider: #41415b;
+    --shadow-solid: #0d0d1e; --violet-deep: #7560b5; --mint-deep: #527b71;
+    --accent-border: #8270ba;
+    --font-sans: system-ui, sans-serif; --font-mono: monospace;
+    --inir-gap: 8px; --r-sheet: 26px; --r-tile: 14px; --r-row: 10px; --r-chip: 7px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-sans); }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+  .skip-link { position: fixed; top: 8px; left: 8px; z-index: 30; padding: 12px 16px; background: var(--yellow); color: var(--bg); font-weight: 700; text-decoration: none; transform: translateY(-150%); }
+  .skip-link:focus { transform: translateY(0); }
+  .wrap { width: min(1440px, 100%); margin: 0 auto; padding: 0 28px 56px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 68px; border-bottom: 1px solid var(--line); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 700 12px/1 var(--font-mono); letter-spacing: .08em; }
+  .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--violet); color: var(--violet); box-shadow: 4px 4px 0 var(--violet-deep); font-weight: 700; }
+  .snapshot { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-chip); color: var(--muted); font: 12px/1.3 var(--font-mono); }
+  .snapshot strong { color: var(--mint); }
+  .intro { padding: 36px 0 22px; max-width: 940px; }
+  .eyebrow { margin: 0 0 12px; color: var(--mint); font: 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+  h1 { margin: 0 0 14px; font-size: clamp(32px, 4.4vw, 54px); line-height: 1.03; letter-spacing: -.05em; }
+  .lede { margin: 0; color: var(--text-body); font-size: 16.5px; line-height: 1.7; max-width: 80ch; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+  .step { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-tile); padding: 20px 22px; }
+  .step-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .step-num { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--violet); color: var(--violet); font: 700 12px/1 var(--font-mono); flex: 0 0 auto; }
+  .step h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+  .step-hint { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  fieldset { margin: 0; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: 10px; color: var(--muted); font: 11.5px/1.5 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--inir-gap); }
+  .chip { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); background: var(--panel-light); color: var(--ink); font: 700 13px/1.2 var(--font-mono); cursor: pointer; border-radius: var(--r-chip); }
+  .chip:hover { border-color: var(--mint); }
+  .chip:has(input:checked) { border-color: var(--mint); box-shadow: 3px 3px 0 var(--shadow-solid); }
+  .chip input { width: 16px; height: 16px; accent-color: var(--mint); }
+  .chip small { display: block; color: var(--muted); font: 11px/1.4 var(--font-sans); font-weight: 400; }
+  .radios { display: grid; gap: var(--inir-gap); }
+  .radio-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 11px 13px; border: 1px solid var(--line); background: var(--panel-light); border-radius: var(--r-row); cursor: pointer; font-size: 13.5px; line-height: 1.5; color: var(--text-body); }
+  .radio-row:hover { border-color: var(--violet); }
+  .radio-row:has(input:checked) { border-color: var(--mint); box-shadow: 3px 3px 0 var(--shadow-solid); color: var(--ink); }
+  .radio-row input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--mint); flex: 0 0 auto; }
+  .radio-row strong { display: block; color: inherit; font-size: 13.5px; }
+  .radio-row span { display: block; color: var(--muted); font-size: 12.5px; }
+  .result { margin-top: 16px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-tile); box-shadow: 6px 6px 0 var(--shadow-solid); overflow: hidden; }
+  .result-bar { padding: 16px 22px; background: var(--panel-light); border-bottom: 1px solid var(--line); }
+  .result-bar h2 { margin: 0 0 6px; font-size: 18px; }
+  .result-bar p { margin: 0; color: var(--text-body); font-size: 14px; }
+  .result-bar .criterion { display: inline-block; margin-top: 8px; padding: 6px 10px; background: #a7f3d019; border: 1px solid var(--line); color: var(--mint); font: 12px/1.5 var(--font-mono); }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+  .slot { background: var(--panel); padding: 20px 22px; }
+  .slot .family { margin: 0 0 4px; color: var(--muted); font: 11px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+  .slot h3 { margin: 0 0 12px; font-size: 21px; letter-spacing: -.02em; }
+  .facts { margin: 0; display: grid; gap: 10px; }
+  .fact { display: grid; grid-template-columns: 132px 1fr; gap: 10px; align-items: baseline; }
+  .fact dt { color: var(--muted); font: 11.5px/1.5 var(--font-mono); text-transform: uppercase; letter-spacing: .05em; }
+  .fact dd { margin: 0; color: var(--text-body); font-size: 13.5px; line-height: 1.55; }
+  .fact dd strong { color: var(--ink); }
+  .val { color: var(--ink-strong); font: 700 16px/1.4 var(--font-mono); }
+  .miss { display: inline-block; padding: 5px 8px; border: 1px dashed var(--accent-border); background: #b9a1ff0b; color: var(--yellow); font: 11.5px/1.5 var(--font-mono); }
+  .pend { display: inline-block; padding: 5px 8px; border: 1px solid var(--line); background: #ffffff08; color: var(--muted); font: 11.5px/1.5 var(--font-mono); }
+  .link-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 11px 14px; background: var(--violet); color: var(--bg); text-decoration: none; font: 700 11px/1 var(--font-mono); box-shadow: 3px 3px 0 var(--violet-deep); margin-top: 6px; }
+  a.source-link { color: var(--yellow); font: 12.5px/1.6 var(--font-mono); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a.source-link:hover { color: var(--mint); }
+  .empty-state { grid-column: 1 / -1; background: var(--panel); padding: 30px 22px; text-align: center; }
+  .empty-state p { margin: 0 auto; max-width: 60ch; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .empty-state strong { color: var(--yellow); }
+  .below { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+  .panel { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-tile); padding: 20px 22px; }
+  .panel h2 { margin: 0 0 8px; font-size: 17px; }
+  .panel p { margin: 0 0 10px; color: var(--text-body); font-size: 13.5px; line-height: 1.7; }
+  .panel p:last-child { margin-bottom: 0; }
+  .checklist { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .checklist li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.6; color: var(--text-body); }
+  .check-mark { width: 14px; height: 14px; margin-top: 5px; border: 2px solid var(--muted); }
+  .check-mark.done { border-color: var(--mint); background: var(--mint); }
+  .check-mark.todo { border-color: var(--yellow); border-style: dashed; }
+  .links-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .live-link { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); background: var(--panel-light); color: var(--ink); text-decoration: none; font: 12px/1.3 var(--font-mono); border-radius: var(--r-chip); }
+  .live-link:hover { border-color: var(--mint); color: var(--mint); }
+  .disclaimer { display: flex; gap: 14px; align-items: flex-start; margin-top: 22px; padding: 16px 18px; border: 1px dashed #81744e; background: #ffe0840a; border-radius: var(--r-row); }
+  .disclaimer p { margin: 0; color: #cac5b1; font-size: 13px; line-height: 1.6; }
+  .disclaimer strong { color: var(--yellow); }
+  footer { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; color: var(--muted); font: 12px/1.6 var(--font-mono); }
+  @media (max-width: 900px) {
+    .wrap { padding: 0 18px 44px; }
+    .slots { grid-template-columns: 1fr; }
+    .fact { grid-template-columns: 118px 1fr; }
+  }
+  @media (max-width: 620px) {
+    .fact { grid-template-columns: 1fr; gap: 2px; }
+    .chip, .radio-row, .live-link { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand" href="#contenido"><span class="brand-mark" aria-hidden="true">P</span> PIXEL PRICE</a>
+    <span class="snapshot">Captura local <strong>2026-W45</strong> · 08-11-2026</span>
+  </header>
+
+  <main id="contenido">
+    <section class="intro">
+      <p class="eyebrow">Comparar para elegir · tres pasos y una respuesta honesta</p>
+      <h1>Mesa de decisión: tu Galaxy S o tu Motorola Edge</h1>
+      <p class="lede">Elegí los teléfonos y el criterio que te importa. La mesa responde con lo que realmente tenemos: precio local fechado, evidencia con cita — o el estado vacío que dice qué falta y quién lo va a llenar.</p>
+    </section>
+
+    <div class="steps">
+      <section class="step" aria-labelledby="step1-title">
+        <div class="step-head"><span class="step-num" aria-hidden="true">1</span><h2 id="step1-title">Elegí los teléfonos</h2></div>
+        <p class="step-hint">Marcá al menos dos. Las generaciones Edge 40, 50 y 60 están en el alcance; Edge 50 y 60 todavía no tienen ficha.</p>
+        <fieldset>
+          <legend>Teléfonos del comparador</legend>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="device" value="s23"> Galaxy S23 <small>precio esta semana</small></label>
+            <label class="chip"><input type="checkbox" name="device" value="s23_fe" checked> Galaxy S23 FE <small>ficha con fuente</small></label>
+            <label class="chip"><input type="checkbox" name="device" value="s24_fe"> Galaxy S24 FE <small>precio esta semana</small></label>
+            <label class="chip"><input type="checkbox" name="device" value="edge40" checked> Edge 40 <small>sólo ficha</small></label>
+            <label class="chip"><input type="checkbox" name="device" value="edge50"> Edge 50 <small>pendiente</small></label>
+            <label class="chip"><input type="checkbox" name="device" value="edge60"> Edge 60 <small>pendiente</small></label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="step" aria-labelledby="step2-title">
+        <div class="step-head"><span class="step-num" aria-hidden="true">2</span><h2 id="step2-title">Tu criterio</h2></div>
+        <p class="step-hint">El orden cambia según lo que busques; la evidencia nunca se inventa para favorecer a nadie.</p>
+        <fieldset>
+          <legend>Qué te importa más</legend>
+          <div class="radios">
+            <label class="radio-row"><input type="radio" name="priority" value="precio" checked><span><strong>Precio local con fecha</strong><span>Compara sólo lo capturado en la semana 2026-W45.</span></span></label>
+            <label class="radio-row"><input type="radio" name="priority" value="rendimiento"><span><strong>Rendimiento con cita</strong><span>Exige benchmark con fuente; sin ella, la mesa lo dice.</span></span></label>
+            <label class="radio-row"><input type="radio" name="priority" value="soporte"><span><strong>Soporte y actualizaciones</strong><span>Ventana de seguridad publicada por el fabricante.</span></span></label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="step" aria-labelledby="step3-title">
+        <div class="step-head"><span class="step-num" aria-hidden="true">3</span><h2 id="step3-title">Lo que falta</h2></div>
+        <p class="step-hint">Estado real del camino hasta poder recomendar con conciencia.</p>
+        <ul class="checklist">
+          <li><span class="check-mark done" aria-hidden="true"></span><span>Captura local publicada con fecha y enlaces de producto (2026-W45).</span></li>
+          <li><span class="check-mark done" aria-hidden="true"></span><span>Enlaces de tienda permitidos conservados tal cual.</span></li>
+          <li><span class="check-mark todo" aria-hidden="true"></span><span>Catálogo de benchmarks con cita por modelo (T2): todavía sin valores.</span></li>
+          <li><span class="check-mark todo" aria-hidden="true"></span><span>Ficha y precios del Edge 50 y Edge 60 en el catálogo (T2/T3).</span></li>
+          <li><span class="check-mark todo" aria-hidden="true"></span><span>Cobertura del recolector para Motorola Edge (T3).</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="result" aria-labelledby="result-title">
+      <div class="result-bar">
+        <h2 id="result-title">Tu comparación</h2>
+        <p id="selection-summary" aria-live="polite">Galaxy S23 FE frente a Motorola Edge 40 · criterio: precio local con fecha.</p>
+        <span class="criterion" id="criterion-note">Precios sólo de la captura 2026-W45 (08-11-2026), en CLP.</span>
+      </div>
+      <div class="slots" id="slots">
+        <article class="slot" id="slot-a">
+          <p class="family">Samsung Galaxy S</p>
+          <h3>Galaxy S23 FE</h3>
+          <dl class="facts">
+            <div class="fact"><dt>Procesador</dt><dd><strong>Exynos 2200</strong> (Chile) · Snapdragon 8 Gen 1 (EE. UU.)</dd></div>
+            <div class="fact"><dt>Batería</dt><dd>4.500 mAh (ficha)</dd></div>
+            <div class="fact"><dt>Seguridad</dt><dd>Hasta feb 2028</dd></div>
+            <div class="fact"><dt>Precio local</dt><dd><span class="miss">Sin oferta en 2026-W45</span></dd></div>
+            <div class="fact"><dt>Benchmark</dt><dd><span class="miss">Sin valor citado</span> para este cruce</dd></div>
+            <div class="fact"><dt>Enlace vivo</dt><dd><a class="source-link" href="https://reacondi.cl/en/galaxy-s23-fe/" target="_blank" rel="noopener noreferrer">Reacondi S23 FE ↗</a></dd></div>
+          </dl>
+        </article>
+        <article class="slot" id="slot-b">
+          <p class="family">Motorola Edge</p>
+          <h3>Motorola Edge 40</h3>
+          <dl class="facts">
+            <div class="fact"><dt>Procesador</dt><dd><strong>Dimensity 8020</strong> (ficha de Motorola)</dd></div>
+            <div class="fact"><dt>Batería</dt><dd>4.400 mAh (ficha)</dd></div>
+            <div class="fact"><dt>Seguridad</dt><dd><span class="miss">Sin dato</span> publicado para Chile</dd></div>
+            <div class="fact"><dt>Precio local</dt><dd><span class="miss">Sin precio local</span> · el recolector no lo sigue</dd></div>
+            <div class="fact"><dt>Benchmark</dt><dd><span class="miss">Sin valor citado</span> para este cruce</dd></div>
+            <div class="fact"><dt>Enlace vivo</dt><dd><span class="pend">Sin enlace permitido todavía</span></dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <div class="below">
+      <section class="panel" aria-labelledby="ev-title">
+        <h2 id="ev-title">Evidencia con cita</h2>
+        <p>Para el par en pantalla no existe aún un benchmark del cruce: la mesa muestra el vacío en lugar de una cifra. Lo único medido publicado hoy es de la variante FE:</p>
+        <p><a class="source-link" href="https://www.gsmarena.com/samsung_galaxy_s23_fe-review-2636p4.php" target="_blank" rel="noopener noreferrer">GSMArena · rendimiento ↗</a><br>
+        <a class="source-link" href="https://www.gsmarena.com/samsung_galaxy_s23_fe-review-2636p3.php" target="_blank" rel="noopener noreferrer">GSMArena · batería 9 h 45 vs 8 h 28 ↗</a></p>
+      </section>
+      <section class="panel" aria-labelledby="price-title">
+        <h2 id="price-title">Precios locales del día</h2>
+        <p><strong class="val">$309.990</strong> — Galaxy S23 128GB (Reuse) y Galaxy S24 FE 128GB (dlphone), captura 2026-W45. Banda: dentro de presupuesto hasta $340.000.</p>
+        <p><a class="source-link" href="https://reusecl.myshopify.com/products/samsung-galaxy-s23-128gb-negro-reacondicionado-grado-b?variant=48727742152921" target="_blank" rel="noopener noreferrer">Abrir ficha S23 ↗</a></p>
+      </section>
+      <section class="panel" aria-labelledby="live-title">
+        <h2 id="live-title">Seguir el precio en vivo</h2>
+        <p>Referencias vivas permitidas — no son capturas locales:</p>
+        <div class="links-row">
+          <a class="live-link" href="https://www.reuse.cl/search?q=Samsung%20Galaxy%20S23&amp;type=product" target="_blank" rel="noopener noreferrer">Reuse Chile ↗</a>
+          <a class="live-link" href="https://bodegaoportunidades.cl/collections/samsung" target="_blank" rel="noopener noreferrer">Bodega Oportunidades ↗</a>
+          <a class="live-link" href="https://www.smartdeal.cl/samsung-reacondicionado-chile/" target="_blank" rel="noopener noreferrer">SmartDeal ↗</a>
+          <a class="live-link" href="https://ofertitas.cl/" target="_blank" rel="noopener noreferrer">Ofertitas ↗</a>
+        </div>
+      </section>
+    </div>
+
+    <div class="disclaimer">
+      <p><strong>La mesa no recomienda sin datos.</strong> Si el criterio elegido no tiene evidencia para el par, lo dice y lista lo que falta. Precios informativos: confirma variante, stock y despacho en la ficha de la tienda.</p>
+    </div>
+  </main>
+
+  <footer>
+    <span>Artboard 03 · Mesa de decisión — flujo guiado con estados vacíos</span>
+    <span>Tradeoff: encuadra la elección como tarea; esconde el detalle crudo tras los pasos</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var DATA = {
+    s23:      { family: 'Samsung Galaxy S', name: 'Galaxy S23',
+      chip: '<strong>Snapdragon 8 Gen 2 for Galaxy</strong> (todas las regiones)',
+      battery: '3.900 mAh (ficha)', security: 'Hasta feb 2028',
+      price: '<span class="val">$309.990</span> 128GB · Reuse · captura 2026-W45',
+      priceLink: 'https://reusecl.myshopify.com/products/samsung-galaxy-s23-128gb-negro-reacondicionado-grado-b?variant=48727742152921',
+      bench: '<span class="miss">Sin valor citado</span> para este cruce',
+      live: 'https://www.reuse.cl/search?q=Samsung%20Galaxy%20S23&type=product',
+      liveLabel: 'Reuse · búsqueda en vivo' },
+    s23_fe:   { family: 'Samsung Galaxy S', name: 'Galaxy S23 FE',
+      chip: '<strong>Exynos 2200</strong> (Chile) · <strong>Snapdragon 8 Gen 1</strong> (EE. UU.)',
+      battery: '4.500 mAh (ficha)', security: 'Hasta feb 2028',
+      price: '<span class="miss">Sin oferta en 2026-W45</span>', priceLink: null,
+      bench: '<span class="miss">Sin valor citado</span> para este cruce',
+      live: 'https://reacondi.cl/en/galaxy-s23-fe/', liveLabel: 'Reacondi S23 FE' },
+    s24_fe:   { family: 'Samsung Galaxy S', name: 'Galaxy S24 FE',
+      chip: '<strong>Exynos 2400e</strong> (todas las regiones)',
+      battery: '4.700 mAh (ficha)', security: 'Hasta sep 2031',
+      price: '<span class="val">$309.990</span> 128GB · dlphone · captura 2026-W45',
+      priceLink: 'https://dlphone.cl/products/samsung-galaxy-s24-fe-128gb-negro-reacondicionado?variant=45910253011004',
+      bench: '<span class="miss">Sin valor citado</span> para este cruce',
+      live: 'https://bodegaoportunidades.cl/collections/samsung', liveLabel: 'Bodega Oportunidades' },
+    edge40:   { family: 'Motorola Edge', name: 'Motorola Edge 40',
+      chip: '<strong>Dimensity 8020</strong> (ficha de Motorola)',
+      battery: '4.400 mAh (ficha)', security: '<span class="miss">Sin dato</span> publicado para Chile',
+      price: '<span class="miss">Sin precio local</span> · el recolector no lo sigue', priceLink: null,
+      bench: '<span class="miss">Sin valor citado</span> para este cruce',
+      live: null, liveLabel: 'Sin enlace permitido todavía' },
+    edge50:   { family: 'Motorola Edge', name: 'Motorola Edge 50',
+      chip: '<span class="pend">Pendiente</span> fuera del catálogo',
+      battery: '<span class="pend">Pendiente</span>', security: '<span class="miss">Sin dato</span>',
+      price: '<span class="miss">Sin precio local</span>', priceLink: null,
+      bench: '<span class="miss">Sin valor citado</span>', live: null, liveLabel: 'Sin enlace permitido todavía' },
+    edge60:   { family: 'Motorola Edge', name: 'Motorola Edge 60',
+      chip: '<span class="pend">Pendiente</span> fuera del catálogo',
+      battery: '<span class="pend">Pendiente</span>', security: '<span class="miss">Sin dato</span>',
+      price: '<span class="miss">Sin precio local</span>', priceLink: null,
+      bench: '<span class="miss">Sin valor citado</span>', live: null, liveLabel: 'Sin enlace permitido todavía' }
+  };
+  var CRITERIA = {
+    precio: 'Precios sólo de la captura 2026-W45 (08-11-2026), en CLP.',
+    rendimiento: 'Sin benchmarks citados para ningún par: el catálogo con fuente llega con T2. Sin fuente no hay número.',
+    soporte: 'Ventanas de seguridad publicadas por el fabricante; Motorola no publica fecha para el Edge 40 en Chile.'
+  };
+  var LABELS = { precio: 'precio local con fecha', rendimiento: 'rendimiento con cita', soporte: 'soporte y actualizaciones' };
+
+  function slotHTML(id) {
+    var d = DATA[id];
+    var priceBlock = d.price + (d.priceLink
+      ? '<br><a class="source-link" href="' + d.priceLink + '" target="_blank" rel="noopener noreferrer">Abrir ficha ↗</a>' : '');
+    var liveBlock = d.live
+      ? '<a class="source-link" href="' + d.live + '" target="_blank" rel="noopener noreferrer">' + d.liveLabel + ' ↗</a>'
+      : '<span class="pend">' + d.liveLabel + '</span>';
+    return '<p class="family">' + d.family + '</p><h3>' + d.name + '</h3>' +
+      '<dl class="facts">' +
+      '<div class="fact"><dt>Procesador</dt><dd>' + d.chip + '</dd></div>' +
+      '<div class="fact"><dt>Batería</dt><dd>' + d.battery + '</dd></div>' +
+      '<div class="fact"><dt>Seguridad</dt><dd>' + d.security + '</dd></div>' +
+      '<div class="fact"><dt>Precio local</dt><dd>' + priceBlock + '</dd></div>' +
+      '<div class="fact"><dt>Benchmark</dt><dd>' + d.bench + '</dd></div>' +
+      '<div class="fact"><dt>Enlace vivo</dt><dd>' + liveBlock + '</dd></div>' +
+      '</dl>';
+  }
+  function emptySlot(message) {
+    return '<div class="empty-state"><p>' + message + '</p></div>';
+  }
+  function render() {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('input[name="device"]'));
+    var chosen = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+    var priority = (document.querySelector('input[name="priority"]:checked') || {}).value || 'precio';
+    var summary = document.getElementById('selection-summary');
+    var note = document.getElementById('criterion-note');
+    var a = document.getElementById('slot-a');
+    var b = document.getElementById('slot-b');
+    note.textContent = CRITERIA[priority];
+    if (chosen.length < 2) {
+      a.innerHTML = emptySlot('<strong>Falta una selección.</strong> Marcá al menos dos teléfonos en el paso 1 para armar la comparación.');
+      b.innerHTML = emptySlot('Los estados vacíos quedan a la vista: nada se completa con datos inventados.');
+      summary.textContent = 'Elegí al menos dos teléfonos para comparar.';
+      return;
+    }
+    var first = chosen[0];
+    var second = chosen[1];
+    a.innerHTML = slotHTML(first);
+    b.innerHTML = slotHTML(second);
+    summary.textContent = DATA[first].name + ' frente a ' + DATA[second].name +
+      ' · criterio: ' + LABELS[priority] +
+      (chosen.length > 2 ? ' · +' + (chosen.length - 2) + ' más en cola' : '');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="device"], input[name="priority"]'), function (el) {
+    el.addEventListener('change', render);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

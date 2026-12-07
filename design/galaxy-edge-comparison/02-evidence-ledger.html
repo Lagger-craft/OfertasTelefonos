@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Ledger de evidencia — Galaxy S vs Motorola Edge</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f6f3ff; --ink-strong: #fff; --muted: #aaa7c2;
+    --bg: #15152b; --panel: #20203b; --panel-light: #292947; --line: #454565;
+    --violet: #b9a1ff; --mint: #a7f3d0; --yellow: #ffe084; --coral: #ff9a9a;
+    --text-body: #cbc9dc; --on-mint: #17162a; --row-divider: #41415b;
+    --shadow-solid: #0d0d1e; --violet-deep: #7560b5; --accent-border: #8270ba;
+    --font-sans: system-ui, sans-serif; --font-mono: monospace;
+    --inir-gap: 8px; --r-sheet: 26px; --r-tile: 14px; --r-row: 10px; --r-chip: 7px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font-sans); }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+  .skip-link { position: fixed; top: 8px; left: 8px; z-index: 30; padding: 12px 16px; background: var(--yellow); color: var(--bg); font-weight: 700; text-decoration: none; transform: translateY(-150%); }
+  .skip-link:focus { transform: translateY(0); }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .wrap { width: min(1440px, 100%); margin: 0 auto; padding: 0 28px 56px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 68px; border-bottom: 1px solid var(--line); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 700 12px/1 var(--font-mono); letter-spacing: .08em; }
+  .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--violet); color: var(--violet); box-shadow: 4px 4px 0 var(--violet-deep); font-weight: 700; }
+  .snapshot { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-chip); color: var(--muted); font: 12px/1.3 var(--font-mono); }
+  .snapshot strong { color: var(--mint); }
+  .intro { padding: 36px 0 20px; max-width: 960px; }
+  .eyebrow { margin: 0 0 12px; color: var(--mint); font: 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+  h1 { margin: 0 0 14px; font-size: clamp(32px, 4.2vw, 52px); line-height: 1.04; letter-spacing: -.05em; }
+  .lede { margin: 0; color: var(--text-body); font-size: 16.5px; line-height: 1.7; max-width: 82ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
+  .legend li { display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-chip); color: var(--muted); font: 12px/1.4 var(--font-mono); }
+  .legend .mark { width: 12px; height: 12px; border-radius: 3px; }
+  .mark-data { background: var(--mint); }
+  .mark-miss { background: transparent; border: 1px dashed var(--yellow); }
+  .mark-pend { background: var(--violet); opacity: .55; }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-tile); box-shadow: 6px 6px 0 var(--shadow-solid); }
+  table.ledger { width: 100%; min-width: 1080px; border-collapse: collapse; text-align: left; }
+  .ledger caption { padding: 16px 18px; text-align: left; background: var(--panel-light); border-bottom: 1px solid var(--line); color: var(--ink); font-size: 15px; }
+  .ledger caption span { display: block; margin-top: 4px; color: var(--muted); font: 12px/1.6 var(--font-mono); }
+  .ledger th, .ledger td { padding: 13px 14px; border-bottom: 1px solid var(--row-divider); vertical-align: top; font-size: 13.5px; line-height: 1.55; }
+  .ledger thead th { position: sticky; top: 0; background: var(--panel-light); color: var(--muted); font: 700 11.5px/1.4 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+  .ledger thead th:first-child { width: 190px; }
+  .ledger tbody th[scope="row"] { color: var(--muted); font: 700 12px/1.5 var(--font-mono); letter-spacing: .04em; background: transparent; }
+  .ledger tr.group th { background: #292947; color: var(--mint); font: 700 12px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; padding-top: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+  .ledger tbody tr:last-child th, .ledger tbody tr:last-child td { border-bottom: 0; }
+  .ledger td strong { color: var(--ink); }
+  .ledger td .meta { display: block; margin-top: 5px; color: var(--muted); font: 11.5px/1.5 var(--font-mono); }
+  .val { color: var(--ink-strong); font: 700 15px/1.4 var(--font-mono); white-space: nowrap; }
+  .miss { display: inline-block; padding: 5px 8px; border: 1px dashed var(--accent-border); background: #b9a1ff0b; color: var(--yellow); font: 11.5px/1.5 var(--font-mono); }
+  .pend { display: inline-block; padding: 5px 8px; border: 1px solid var(--line); background: #ffffff08; color: var(--muted); font: 11.5px/1.5 var(--font-mono); }
+  .ok { display: inline-block; padding: 5px 8px; border: 1px solid var(--line); background: #a7f3d019; color: var(--mint); font: 11.5px/1.5 var(--font-mono); }
+  a.source-link { color: var(--yellow); font: 12.5px/1.6 var(--font-mono); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a.source-link:hover { color: var(--mint); }
+  .footnotes { margin: 22px 0 0; padding: 20px 22px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-tile); }
+  .footnotes h2 { margin: 0 0 10px; font-size: 17px; }
+  .footnotes ol { margin: 0; padding-left: 20px; color: var(--text-body); font-size: 13.5px; line-height: 1.75; }
+  .footnotes li { margin-bottom: 8px; }
+  .footnotes li:last-child { margin-bottom: 0; }
+  .disclaimer { display: flex; gap: 14px; align-items: flex-start; margin-top: 22px; padding: 16px 18px; border: 1px dashed #81744e; background: #ffe0840a; border-radius: var(--r-row); }
+  .disclaimer p { margin: 0; color: #cac5b1; font-size: 13px; line-height: 1.6; }
+  .disclaimer strong { color: var(--yellow); }
+  footer { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; color: var(--muted); font: 12px/1.6 var(--font-mono); }
+  @media (max-width: 900px) {
+    .wrap { padding: 0 18px 44px; }
+    .table-scroll { overflow-x: visible; border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+    table.ledger, .ledger tbody, .ledger tr, .ledger th, .ledger td { display: block; width: auto; min-width: 0; }
+    .ledger caption { border: 1px solid var(--line); border-radius: var(--r-tile) var(--r-tile) 0 0; }
+    .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+    .ledger tbody tr { border: 1px solid var(--line); border-top: 0; background: var(--panel); padding: 6px 0; }
+    .ledger tbody tr.group { border-top: 1px solid var(--line); border-radius: var(--r-row); margin-top: 14px; }
+    .ledger tbody th[scope="row"] { padding: 12px 14px 4px; border-bottom: 0; }
+    .ledger td { display: grid; grid-template-columns: 130px 1fr; gap: 10px; padding: 8px 14px; border-bottom: 0; }
+    .ledger td::before { content: attr(data-label); color: var(--muted); font: 700 11px/1.6 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
+    .ledger tr.group th { border-bottom: 0; }
+    .val { white-space: normal; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand" href="#contenido"><span class="brand-mark" aria-hidden="true">P</span> PIXEL PRICE</a>
+    <span class="snapshot">Ledger · captura local <strong>2026-W45</strong> · 08-11-2026 15:09 UTC</span>
+  </header>
+
+  <main id="contenido">
+    <section class="intro">
+      <p class="eyebrow">Comparar para elegir · una fila por atributo, una columna por teléfono</p>
+      <h1>Ledger de evidencia: Galaxy S frente a Motorola Edge</h1>
+      <p class="lede">La versión densa: todos los atributos en la misma posición para que <strong>9</strong>, <strong>4.500</strong> y <strong>$309.990</strong> se comparen de un vistazo. Cada celda dice si el dato existe, quién lo respalda o por qué falta — nunca se rellena un hueco con una cifra inventada.</p>
+      <ul class="legend">
+        <li><span class="mark mark-data" aria-hidden="true"></span> Dato con fuente</li>
+        <li><span class="mark mark-miss" aria-hidden="true"></span> Sin dato — explicado</li>
+        <li><span class="mark mark-pend" aria-hidden="true"></span> Pendiente (fuera del catálogo / T2)</li>
+      </ul>
+    </section>
+
+    <div class="table-scroll">
+      <table class="ledger">
+        <caption>Comparación completa · 7 modelos
+          <span>Precios CLP de la captura semanal del repositorio; benchmarks sólo con cita.</span>
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Atributo</th>
+            <th scope="col">Galaxy S23</th>
+            <th scope="col">Galaxy S23+</th>
+            <th scope="col">Galaxy S23 FE</th>
+            <th scope="col">Galaxy S24 FE</th>
+            <th scope="col">Edge 40</th>
+            <th scope="col">Edge 50</th>
+            <th scope="col">Edge 60</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><th colspan="8" scope="colgroup">Ficha del catálogo</th></tr>
+          <tr>
+            <th scope="row">Procesador</th>
+            <td data-label="Galaxy S23"><strong>Snapdragon 8 Gen 2 for Galaxy</strong><span class="meta">Todas las regiones</span></td>
+            <td data-label="S23+"><strong>Snapdragon 8 Gen 2 for Galaxy</strong><span class="meta">Todas las regiones</span></td>
+            <td data-label="S23 FE"><strong>Exynos 2200</strong> / <strong>Snapdragon 8 Gen 1</strong><span class="meta">Chile / EE. UU.</span></td>
+            <td data-label="S24 FE"><strong>Exynos 2400e</strong></td>
+            <td data-label="Edge 40"><strong>Dimensity 8020</strong></td>
+            <td data-label="Edge 50"><span class="pend">Pendiente</span><span class="meta">Fuera del catálogo</span></td>
+            <td data-label="Edge 60"><span class="pend">Pendiente</span><span class="meta">Fuera del catálogo</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Batería (ficha)</th>
+            <td data-label="Galaxy S23"><span class="val">3.900 mAh</span></td>
+            <td data-label="S23+"><span class="val">4.700 mAh</span></td>
+            <td data-label="S23 FE"><span class="val">4.500 mAh</span></td>
+            <td data-label="S24 FE"><span class="val">4.700 mAh</span></td>
+            <td data-label="Edge 40"><span class="val">4.400 mAh</span></td>
+            <td data-label="Edge 50"><span class="pend">Pendiente</span></td>
+            <td data-label="Edge 60"><span class="pend">Pendiente</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Seguridad hasta</th>
+            <td data-label="Galaxy S23"><span class="ok">2028-02</span></td>
+            <td data-label="S23+"><span class="ok">2028-02</span></td>
+            <td data-label="S23 FE"><span class="ok">2028-02</span></td>
+            <td data-label="S24 FE"><span class="ok">2031-09</span></td>
+            <td data-label="Edge 40"><span class="miss">Sin dato</span><span class="meta">Sin ventana fechada publicada</span></td>
+            <td data-label="Edge 50"><span class="miss">Sin dato</span></td>
+            <td data-label="Edge 60"><span class="miss">Sin dato</span></td>
+          </tr>
+
+          <tr class="group"><th colspan="8" scope="colgroup">Rendimiento · sólo con cita (S3)</th></tr>
+          <tr>
+            <th scope="row">Benchmark del cruce</th>
+            <td data-label="Galaxy S23"><span class="miss">Sin valor</span><span class="meta">Catálogo citado pendiente (T2)</span></td>
+            <td data-label="S23+"><span class="miss">Sin valor</span></td>
+            <td data-label="S23 FE"><span class="miss">Sin valor</span></td>
+            <td data-label="S24 FE"><span class="miss">Sin valor</span></td>
+            <td data-label="Edge 40"><span class="miss">Sin valor</span></td>
+            <td data-label="Edge 50"><span class="miss">Sin valor</span></td>
+            <td data-label="Edge 60"><span class="miss">Sin valor</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Evidencia ya publicada</th>
+            <td data-label="Galaxy S23"><span class="pend">—</span></td>
+            <td data-label="S23+"><span class="pend">—</span></td>
+            <td data-label="S23 FE"><span class="ok">2 pruebas GSMArena</span><span class="meta">GPU +5–6% en la variante Snapdragon; batería 9 h 45 vs 8 h 28</span>
+              <a class="source-link" href="https://www.gsmarena.com/samsung_galaxy_s23_fe-review-2636p4.php" target="_blank" rel="noopener noreferrer">Rendimiento ↗</a>
+              <a class="source-link" href="https://www.gsmarena.com/samsung_galaxy_s23_fe-review-2636p3.php" target="_blank" rel="noopener noreferrer">· Batería ↗</a>
+            </td>
+            <td data-label="S24 FE"><span class="pend">—</span></td>
+            <td data-label="Edge 40"><span class="pend">—</span></td>
+            <td data-label="Edge 50"><span class="pend">—</span></td>
+            <td data-label="Edge 60"><span class="pend">—</span></td>
+          </tr>
+
+          <tr class="group"><th colspan="8" scope="colgroup">Precio local · captura 2026-W45 (08-11-2026)</th></tr>
+          <tr>
+            <th scope="row">Menor precio capturado</th>
+            <td data-label="Galaxy S23"><span class="val">$309.990</span><span class="meta">128GB · Reuse · en presupuesto</span>
+              <a class="source-link" href="https://reusecl.myshopify.com/products/samsung-galaxy-s23-128gb-negro-reacondicionado-grado-b?variant=48727742152921" target="_blank" rel="noopener noreferrer">Abrir ficha ↗</a>
+            </td>
+            <td data-label="S23+"><span class="miss">Sin oferta</span><span class="meta">Sin captura esta semana</span></td>
+            <td data-label="S23 FE"><span class="miss">Sin oferta</span><span class="meta">Sin captura esta semana</span></td>
+            <td data-label="S24 FE"><span class="val">$309.990</span><span class="meta">128GB · dlphone · en presupuesto</span>
+              <a class="source-link" href="https://dlphone.cl/products/samsung-galaxy-s24-fe-128gb-negro-reacondicionado?variant=45910253011004" target="_blank" rel="noopener noreferrer">Abrir ficha ↗</a>
+            </td>
+            <td data-label="Edge 40"><span class="miss">Sin precio local</span><span class="meta">El recolector no lo sigue</span></td>
+            <td data-label="Edge 50"><span class="miss">Sin precio local</span></td>
+            <td data-label="Edge 60"><span class="miss">Sin precio local</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Otras ofertas del día</th>
+            <td data-label="Galaxy S23"><span class="val">$349.990</span><span class="meta">256GB · cerca del tope ($370.000)</span>
+              <a class="source-link" href="https://dlphone.cl/products/samsung-galaxy-s23-256gb-verde-reacondicionado?variant=43406615773244" target="_blank" rel="noopener noreferrer">dlphone ↗</a>
+            </td>
+            <td data-label="S23+"><span class="pend">—</span></td>
+            <td data-label="S23 FE"><span class="pend">—</span></td>
+            <td data-label="S24 FE"><span class="pend">—</span></td>
+            <td data-label="Edge 40"><span class="pend">—</span></td>
+            <td data-label="Edge 50"><span class="pend">—</span></td>
+            <td data-label="Edge 60"><span class="pend">—</span></td>
+          </tr>
+
+          <tr class="group"><th colspan="8" scope="colgroup">Enlaces de tienda en vivo · conservados tal cual (S5)</th></tr>
+          <tr>
+            <th scope="row">Enlace vivo permitido</th>
+            <td data-label="Galaxy S23"><a class="source-link" href="https://www.reuse.cl/search?q=Samsung%20Galaxy%20S23&amp;type=product" target="_blank" rel="noopener noreferrer">Reuse · búsqueda ↗</a><span class="meta">Búsqueda en vivo, no captura</span></td>
+            <td data-label="S23+"><a class="source-link" href="https://www.reuse.cl/search?q=Samsung%20Galaxy%20S23&amp;type=product" target="_blank" rel="noopener noreferrer">Reuse · búsqueda ↗</a></td>
+            <td data-label="S23 FE"><a class="source-link" href="https://reacondi.cl/en/galaxy-s23-fe/" target="_blank" rel="noopener noreferrer">Reacondi FE ↗</a></td>
+            <td data-label="S24 FE"><a class="source-link" href="https://bodegaoportunidades.cl/collections/samsung" target="_blank" rel="noopener noreferrer">Bodega ↗</a></td>
+            <td data-label="Edge 40"><span class="miss">Sin enlace permitido</span><span class="meta">Los actuales cubren Galaxy S</span></td>
+            <td data-label="Edge 50"><span class="miss">Sin enlace permitido</span></td>
+            <td data-label="Edge 60"><span class="miss">Sin enlace permitido</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="footnotes" aria-labelledby="notes-title">
+      <h2 id="notes-title">Fuentes y notas al pie</h2>
+      <ol>
+        <li>Precios, fechas y enlaces de producto: <code>data/price-history.json</code>, captura <code>2026-W45</code> recolectada el 08-11-2026 15:09 UTC desde Reuse, Bodega Oportunidades, dlphone.cl y comprala.cl.</li>
+        <li>Ficha de catálogo (procesadores, baterías, ventanas de seguridad): <code>dashboard-core.js</code>, secciones <code>MODEL_SPECS</code> y <code>COMPARISON_CATALOG</code>. El Edge 40 sigue la ficha publicada de Motorola; Motorola no publica ventana fechada para Chile.</li>
+        <li>Evidencia de rendimiento: revisiones de GSMArena del S23 FE (enlaces en la fila “Evidencia ya publicada”). No hay benchmarks del cruce Galaxy vs Edge en el repositorio.</li>
+        <li>Ficha Samsung Chile: <a class="source-link" href="https://www.samsung.com/cl/support/mobile-devices/especificaciones-para-el-nuevo-galaxy-s23-fe/" target="_blank" rel="noopener noreferrer">especificaciones S23 FE ↗</a>.</li>
+        <li>Bandas de precio del proyecto: hasta $340.000 en presupuesto; hasta $370.000 cerca del tope; sobre eso, fuera de banda.</li>
+      </ol>
+    </section>
+
+    <div class="disclaimer">
+      <p><strong>“Sin dato” no es “cero”.</strong> Una celda vacía explica por qué falta y qué tarea la llenará. Ningún número de esta tabla se publicó sin su fuente.</p>
+    </div>
+  </main>
+
+  <footer>
+    <span>Artboard 02 · Ledger de evidencia — matriz densa</span>
+    <span>Tradeoff: máxima escaneabilidad y honestidad; denso en pantallas chicas (filas apiladas)</span>
+  </footer>
+</div>
+</body>
+</html>

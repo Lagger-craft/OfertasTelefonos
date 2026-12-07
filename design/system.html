@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system — Pixel Price</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f6f3ff;
+    --ink-strong: #fff;
+    --muted: #aaa7c2;
+    --bg: #15152b;
+    --panel: #20203b;
+    --panel-light: #292947;
+    --line: #454565;
+    --violet: #b9a1ff;
+    --mint: #a7f3d0;
+    --yellow: #ffe084;
+    --coral: #ff9a9a;
+    --text-body: #cbc9dc;
+    --on-mint: #17162a;
+    --shadow-solid: #0d0d1e;
+    --violet-deep: #7560b5;
+    --mint-deep: #527b71;
+    --accent-border: #8270ba;
+    --row-divider: #41415b;
+    --font-sans: system-ui, sans-serif;
+    --font-mono: monospace;
+    --inir-gap: 8px;
+    --inir-r-sheet: 26px;
+    --inir-r-plate: 22px;
+    --inir-r-tile: 14px;
+    --inir-r-row: 10px;
+    --inir-r-chip: 7px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.6 var(--font-sans);
+  }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+  .skip-link {
+    position: fixed; top: 8px; left: 8px; z-index: 30; padding: 12px 16px;
+    color: var(--bg); background: var(--yellow); font-weight: 700;
+    text-decoration: none; transform: translateY(-150%);
+  }
+  .skip-link:focus { transform: translateY(0); }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+  .wrap { width: min(1440px, 100%); margin: 0 auto; padding: 40px 28px 64px; }
+  header.board-head { border-bottom: 1px solid var(--line); padding-bottom: 24px; }
+  .eyebrow { margin: 0 0 10px; color: var(--mint); font: 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
+  h1 { margin: 0 0 12px; font-size: clamp(30px, 4vw, 46px); line-height: 1.05; letter-spacing: -.03em; }
+  .lede { margin: 0; max-width: 70ch; color: var(--text-body); }
+  .sources { margin: 14px 0 0; color: var(--muted); font: 12px/1.7 var(--font-mono); }
+  h2 { margin: 48px 0 6px; font-size: 26px; letter-spacing: -.02em; }
+  .section-note { margin: 0 0 20px; color: var(--muted); font-size: 14px; max-width: 80ch; }
+  .grid { display: grid; gap: var(--inir-gap); }
+  .swatches { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .swatch { border: 1px solid var(--line); background: var(--panel); border-radius: var(--inir-r-tile); overflow: hidden; }
+  .swatch-chip { height: 72px; border-bottom: 1px solid var(--line); }
+  .swatch-body { padding: 12px 14px 14px; }
+  .swatch-name { display: block; font: 700 13px/1.4 var(--font-mono); color: var(--ink); word-break: break-all; }
+  .swatch-value { display: block; margin-top: 4px; font: 12px/1.4 var(--font-mono); color: var(--mint); }
+  .swatch-use { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .type-table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--inir-r-tile); overflow: hidden; }
+  .type-table th, .type-table td { padding: 14px 16px; border-bottom: 1px solid var(--row-divider); text-align: left; vertical-align: baseline; }
+  .type-table thead th { color: var(--muted); font: 12px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; background: var(--panel-light); }
+  .type-table tbody tr:last-child th, .type-table tbody tr:last-child td { border-bottom: 0; }
+  .type-table td.meta { font: 12px/1.6 var(--font-mono); color: var(--muted); white-space: nowrap; }
+  .type-table td.sample { color: var(--ink); }
+  .sample-display { font-size: clamp(38px, 5.8vw, 72px); line-height: .99; letter-spacing: -.065em; font-weight: 800; }
+  .sample-section { font-size: clamp(27px, 4vw, 43px); letter-spacing: -.05em; }
+  .sample-card { font-size: 17px; font-weight: 700; }
+  .sample-lede { font-size: 17px; line-height: 1.7; color: var(--text-body); }
+  .sample-table { font-size: 13px; line-height: 1.55; color: var(--text-body); }
+  .sample-price { font: 16px/1.4 var(--font-mono); color: var(--ink-strong); }
+  .sample-fine { font: 11px/1.6 var(--font-mono); color: var(--muted); }
+  .sample-label { font: 8px/1.4 var(--font-mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .stack-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--inir-gap); margin-top: 16px; }
+  .stack-item { padding: 14px 16px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--inir-r-row); }
+  .stack-item code { display: block; font: 13px/1.6 var(--font-mono); color: var(--yellow); word-break: break-all; }
+  .stack-item span { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .spacing-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .space-item { flex: 1 1 130px; }
+  .space-bar { height: 18px; background: var(--violet); border-radius: 2px; }
+  .space-item span { display: block; margin-top: 8px; font: 12px/1.5 var(--font-mono); color: var(--muted); }
+  .space-item strong { color: var(--ink); font-weight: 700; }
+  .radius-row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .radius-item { flex: 1 1 140px; text-align: center; }
+  .radius-box { height: 84px; background: var(--panel-light); border: 1px solid var(--line); }
+  .radius-item span { display: block; margin-top: 8px; font: 12px/1.5 var(--font-mono); color: var(--muted); }
+  .shadow-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; }
+  .shadow-card { padding: 18px; background: var(--panel); border: 1px solid var(--line); }
+  .shadow-card strong { display: block; font: 13px/1.5 var(--font-mono); color: var(--mint); }
+  .shadow-card span { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .components { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .component { padding: 18px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--inir-r-tile); }
+  .component h3 { margin: 0 0 12px; font: 12px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .component-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .component-note { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
+  .button-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 14px 18px;
+    border: 0; background: var(--mint); color: var(--on-mint);
+    font: 700 12px/1 var(--font-mono); letter-spacing: .06em; text-decoration: none;
+    box-shadow: 5px 5px 0 var(--mint-deep); cursor: pointer;
+    transition: transform .15s steps(2, end), box-shadow .15s steps(2, end);
+  }
+  .button-primary:hover { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--mint-deep); }
+  .link-button {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 11px 14px;
+    background: var(--violet); color: var(--bg); text-decoration: none;
+    font: 700 11px/1 var(--font-mono); box-shadow: 3px 3px 0 var(--violet-deep);
+  }
+  .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
+  .tab {
+    padding: 12px 16px; min-height: 44px; border: 1px solid transparent; border-bottom: 0;
+    background: transparent; color: var(--muted); font: 700 11px/1 var(--font-mono);
+    letter-spacing: .06em; cursor: pointer;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); border-color: var(--line); background: var(--panel); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    font: 700 12px/1 var(--font-mono); cursor: pointer;
+  }
+  .chip:hover { border-color: var(--mint); }
+  .chip:has(input:checked) { border-color: var(--mint); box-shadow: 3px 3px 0 var(--shadow-solid); }
+  .chip input { accent-color: var(--mint); width: 16px; height: 16px; }
+  .price-tag {
+    display: inline-block; padding: 5px 7px; background: #a7f3d019; color: var(--mint);
+    font: 11px/1.3 var(--font-mono); letter-spacing: .04em;
+  }
+  .price-tag-warn { color: var(--yellow); background: #ffe0841a; }
+  .source-link { color: var(--yellow); font: 13px/1.5 var(--font-mono); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .source-link:hover { color: var(--mint); }
+  .demo-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .demo-table th { padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font: 11px/1.4 var(--font-mono); letter-spacing: .08em; }
+  .demo-table td { padding: 14px 12px; border-bottom: 1px solid var(--row-divider); color: var(--text-body); font-size: 13px; }
+  .demo-table tr:last-child td { border-bottom: 0; }
+  .demo-table .empty-row td { padding: 26px 12px; color: var(--muted); text-align: center; font-size: 12.5px; }
+  .status-dot { display: inline-block; width: 8px; height: 8px; background: var(--mint); box-shadow: 0 0 12px #a7f3d088; }
+  footer.board-foot { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font: 12px/1.7 var(--font-mono); }
+  @media (max-width: 900px) {
+    .wrap { padding: 28px 18px 48px; }
+    h2 { margin-top: 36px; }
+    .type-table thead { display: none; }
+    .type-table, .type-table tbody, .type-table tr, .type-table th, .type-table td { display: block; width: 100%; }
+    .type-table tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+    .type-table td, .type-table th { border-bottom: 0; padding: 6px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<div class="wrap">
+  <header class="board-head">
+    <p class="eyebrow">Design system · sincronizado desde el CSS del proyecto</p>
+    <h1>Pixel Price — sistema de diseño</h1>
+    <p class="lede">Tokens y reglas de componente leídos de <code>styles.css</code> y de los cinco CSS hermanos autorizados. Los valores con <code>{{…}}</code> son plantillas de matugen sin resolver: se registran como están y nunca se usan como color. Sin fuentes, imágenes ni scripts remotos.</p>
+    <p class="sources">Fuentes: styles.css · inir/defaults/matugen/templates/firefox/materialfox.css · inir/defaults/matugen/templates/steam/millennium-material.css · inir/scripts/colors/templates/pear-desktop-finish.css · inir/scripts/colors/templates/spotify-finish.css · inir/scripts/colors/templates/spotify-tui-finish.css</p>
+  </header>
+
+  <main id="contenido">
+    <section aria-labelledby="colors-title">
+      <h2 id="colors-title">Colores</h2>
+      <p class="section-note">Paleta del proyecto (<code>:root</code> de <code>styles.css</code>) y literales de componente. Contraste: texto sobre <code>--bg</code> ≥ 7:1; foco <code>--yellow</code> sobre fondo ≥ 12:1.</p>
+      <div class="grid swatches">
+        <div class="swatch"><div class="swatch-chip" style="background:#f6f3ff"></div><div class="swatch-body"><span class="swatch-name">--ink</span><span class="swatch-value">#f6f3ff</span><span class="swatch-use">Texto principal, títulos</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#aaa7c2"></div><div class="swatch-body"><span class="swatch-name">--muted</span><span class="swatch-value">#aaa7c2</span><span class="swatch-use">Texto secundario, metadatos</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#15152b"></div><div class="swatch-body"><span class="swatch-name">--bg</span><span class="swatch-value">#15152b</span><span class="swatch-use">Fondo de página</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#20203b"></div><div class="swatch-body"><span class="swatch-name">--panel</span><span class="swatch-value">#20203b</span><span class="swatch-use">Tarjetas, paneles, tablas</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#292947"></div><div class="swatch-body"><span class="swatch-name">--panel-light</span><span class="swatch-value">#292947</span><span class="swatch-use">Superficie elevada</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#454565"></div><div class="swatch-body"><span class="swatch-name">--line</span><span class="swatch-value">#454565</span><span class="swatch-use">Bordes, divisores</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#b9a1ff"></div><div class="swatch-body"><span class="swatch-name">--violet</span><span class="swatch-value">#b9a1ff</span><span class="swatch-use">Acento, marca, botones de enlace</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#a7f3d0"></div><div class="swatch-body"><span class="swatch-name">--mint</span><span class="swatch-value">#a7f3d0</span><span class="swatch-use">Estado positivo, botón primario</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#ffe084"></div><div class="swatch-body"><span class="swatch-name">--yellow</span><span class="swatch-value">#ffe084</span><span class="swatch-use">Foco de teclado, avisos, fuentes</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#ff9a9a"></div><div class="swatch-body"><span class="swatch-name">--coral</span><span class="swatch-value">#ff9a9a</span><span class="swatch-use">Acento de pie de página</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#cbc9dc"></div><div class="swatch-body"><span class="swatch-name">text-body</span><span class="swatch-value">#cbc9dc</span><span class="swatch-use">Celdas de tabla</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#17162a"></div><div class="swatch-body"><span class="swatch-name">on-mint</span><span class="swatch-value">#17162a</span><span class="swatch-use">Texto sobre botón mint</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#8270ba"></div><div class="swatch-body"><span class="swatch-name">accent-border</span><span class="swatch-value">#8270ba</span><span class="swatch-use">Borde de tarjeta destacada</span></div></div>
+        <div class="swatch"><div class="swatch-chip" style="background:#41415b"></div><div class="swatch-body"><span class="swatch-name">row-divider</span><span class="swatch-value">#41415b</span><span class="swatch-use">Separador de filas</span></div></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="type-title">
+      <h2 id="type-title">Tipografía</h2>
+      <p class="section-note">Escala de <code>styles.css</code>. Las artboards usan las pilas del sistema (<code>system-ui, sans-serif</code> y <code>monospace</code>), que son los fallbacks declarados; ninguna carga remota.</p>
+      <table class="type-table">
+        <thead><tr><th scope="col">Token</th><th scope="col">Ejemplo</th><th scope="col">Valor</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">type-display</th><td class="sample"><span class="sample-display">Galaxy S vs Edge</span></td><td class="meta">clamp(38px, 5.8vw, 72px) · 800 · -.065em</td></tr>
+          <tr><th scope="row">type-section</th><td class="sample"><span class="sample-section">Rendimiento comparado</span></td><td class="meta">clamp(27px, 4vw, 43px) · -.05em</td></tr>
+          <tr><th scope="row">type-card</th><td class="sample"><span class="sample-card">Motorola Edge 40</span></td><td class="meta">17px · 700</td></tr>
+          <tr><th scope="row">type-lede</th><td class="sample"><span class="sample-lede">Precios locales con fecha y enlaces de tienda vivos.</span></td><td class="meta">17px · 1.7</td></tr>
+          <tr><th scope="row">type-table</th><td class="sample"><span class="sample-table">Captura local 2026-W45, recolectada el 08-11-2026.</span></td><td class="meta">13px · 1.55</td></tr>
+          <tr><th scope="row">type-price</th><td class="sample"><span class="sample-price">$309.990</span></td><td class="meta">16px · --mono</td></tr>
+          <tr><th scope="row">type-eyebrow</th><td class="sample"><span class="sample-label">01 / Evidencia con cita</span></td><td class="meta">9px · --mono · .1em</td></tr>
+          <tr><th scope="row">type-fine</th><td class="sample"><span class="sample-fine">Los precios pueden cambiar o agotarse.</span></td><td class="meta">11px · --mono</td></tr>
+        </tbody>
+      </table>
+      <div class="stack-list">
+        <div class="stack-item"><code>--pixel: 'Press Start 2P', 'Courier New', monospace</code><span>Display pixel (marcado como texto; artboards no lo cargan)</span></div>
+        <div class="stack-item"><code>--body: 'DM Sans', system-ui, sans-serif</code><span>Cuerpo/UI — las artboards renderizan con system-ui</span></div>
+        <div class="stack-item"><code>--mono: 'DM Mono', monospace</code><span>Etiquetas y precios — artboards con monospace</span></div>
+        <div class="stack-item"><code>--font-family: var(--inir-mono), "JetBrainsMono Nerd Font", "JetBrains Mono", monospace</code><span>Cara monoespaciada del TUI (spotify-tui-finish.css)</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="space-title">
+      <h2 id="space-title">Espaciado</h2>
+      <p class="section-note">Base <code>--inir-gap: 8px</code> más los gutters y gaps medidos en <code>styles.css</code>.</p>
+      <div class="spacing-row">
+        <div class="space-item"><div class="space-bar" style="width:8px"></div><span><strong>8px</strong> --inir-gap</span></div>
+        <div class="space-item"><div class="space-bar" style="width:13px"></div><span><strong>13px</strong> gap-chip</span></div>
+        <div class="space-item"><div class="space-bar" style="width:16px"></div><span><strong>16px</strong> gap-chart</span></div>
+        <div class="space-item"><div class="space-bar" style="width:24px"></div><span><strong>24px</strong> gap-strip</span></div>
+        <div class="space-item"><div class="space-bar" style="width:28px"></div><span><strong>28px</strong> gutter</span></div>
+        <div class="space-item"><div class="space-bar" style="width:40px"></div><span><strong>40px</strong> gap-hero</span></div>
+        <div class="space-item"><div class="space-bar" style="width:100%"></div><span><strong>1180px</strong> container-max</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="radius-title">
+      <h2 id="radius-title">Radio</h2>
+      <p class="section-note">La escalera de la shell: hoja 26 · plato 22 · tile 14 · fila 10 · chip 7; el TUI suma 10 y 6.</p>
+      <div class="radius-row">
+        <div class="radius-item"><div class="radius-box" style="border-radius:26px"></div><span>--inir-r-sheet 26px</span></div>
+        <div class="radius-item"><div class="radius-box" style="border-radius:22px"></div><span>--inir-r-plate 22px</span></div>
+        <div class="radius-item"><div class="radius-box" style="border-radius:14px"></div><span>--inir-r-tile 14px</span></div>
+        <div class="radius-item"><div class="radius-box" style="border-radius:10px"></div><span>--inir-r-row 10px</span></div>
+        <div class="radius-item"><div class="radius-box" style="border-radius:7px"></div><span>--inir-r-chip 7px</span></div>
+        <div class="radius-item"><div class="radius-box" style="border-radius:6px"></div><span>tui-square-radius 6px</span></div>
+        <div class="radius-item"><div class="radius-box" style="border-radius:50%"></div><span>dot-radius 50%</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="shadow-title">
+      <h2 id="shadow-title">Sombras</h2>
+      <p class="section-note">Elevación sólida del proyecto (offsets) y elevación difusa de la shell (sheet/popup).</p>
+      <div class="shadow-row">
+        <div class="shadow-card" style="box-shadow:6px 6px 0 #0d0d1e"><strong>offset-panel</strong><span>6px 6px 0 #0d0d1e — paneles y franjas</span></div>
+        <div class="shadow-card" style="box-shadow:4px 4px 0 #7560b5"><strong>offset-brand</strong><span>4px 4px 0 #7560b5 — marca</span></div>
+        <div class="shadow-card" style="box-shadow:0 10px 30px rgb(0 0 0 / 0.38)"><strong>sheet-shadow</strong><span>0 10px 30px rgb(0 0 0 / 0.38) — hoja flotante</span></div>
+        <div class="shadow-card" style="box-shadow:0 6px 18px rgb(0 0 0 / 0.22)"><strong>popup-shadow</strong><span>0 6px 18px rgb(0 0 0 / 0.22) — popups</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="comp-title">
+      <h2 id="comp-title">Componentes núcleo</h2>
+      <p class="section-note">Reglas reutilizadas por las artboards: foco visible, tabs, chips seleccionables, precios con etiqueta, enlaces de fuente y estado vacío.</p>
+      <div class="components">
+        <div class="component">
+          <h3>Acciones</h3>
+          <div class="component-row">
+            <button type="button" class="button-primary">VER OFERTAS <span aria-hidden="true">↓</span></button>
+            <a class="link-button" href="#comp-title">IR A LA FUENTE <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="component-note">Primario: relleno mint con texto <code>on-mint</code>. Saliente: relleno violeta sobre fondo. Ambos ≥ 4.5:1.</p>
+        </div>
+        <div class="component">
+          <h3>Tabs (filtro)</h3>
+          <div class="tabs" role="tablist" aria-label="Ejemplo de tabs">
+            <button type="button" class="tab" role="tab" aria-selected="true" id="demo-tab-a">GALAXY S</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" id="demo-tab-b" tabindex="-1">EDGE</button>
+          </div>
+          <p class="component-note">Activo: borde <code>--line</code> + relleno <code>--panel</code>. La selección nunca depende sólo del color: también cambia el texto y <code>aria-selected</code>.</p>
+        </div>
+        <div class="component">
+          <h3>Chips seleccionables</h3>
+          <div class="component-row">
+            <label class="chip"><input type="checkbox" checked> Edge 40</label>
+            <label class="chip"><input type="checkbox"> Edge 50</label>
+            <label class="chip"><input type="checkbox"> Edge 60</label>
+          </div>
+          <p class="component-note">Marcado: borde <code>--mint</code> + offset sólido; <code>accent-color: var(--mint)</code>.</p>
+        </div>
+        <div class="component">
+          <h3>Precios y fuentes</h3>
+          <div class="component-row">
+            <span class="price-tag">EN PRESUPUESTO</span>
+            <span class="price-tag price-tag-warn">CERCA DEL TOPE</span>
+            <a class="source-link" href="#comp-title">Prueba de rendimiento ↗</a>
+          </div>
+          <p class="component-note">Etiqueta con texto además de color; enlace de cita en amarillo con subrayado visible.</p>
+        </div>
+        <div class="component">
+          <h3>Tabla y estado vacío</h3>
+          <table class="demo-table">
+            <thead><tr><th scope="col">MODELO</th><th scope="col">PRECIO LOCAL</th></tr></thead>
+            <tbody>
+              <tr><td>Galaxy S23 128GB</td><td>$309.990 · 2026-W45</td></tr>
+              <tr class="empty-row"><td colspan="2">Sin precio local: el recolector aún no sigue este modelo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="component">
+          <h3>Foco y estado</h3>
+          <div class="component-row">
+            <button type="button" class="chip">Tab focus (presioná Tab)</button>
+            <span class="chip" style="border-color:var(--mint)"><span class="status-dot" aria-hidden="true"></span> Captura publicada</span>
+          </div>
+          <p class="component-note"><code>:focus-visible</code>: contorno amarillo 3px con offset 4px, visible sobre cualquier superficie del sistema.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="board-foot">
+    Sin URLs remotas cargadas · fuentes del sistema · motion neutralizado con prefers-reduced-motion · estado vacío real (no un cero inventado).
+  </footer>
+</div>
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
+  function select(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { select(tab); });
+    tab.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      select(next);
+    });
+  });
+})();
+</script>
+</body>
+</html>

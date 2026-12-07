@@ -1,0 +1,28 @@
+{
+  "title": "Galaxy S vs Motorola Edge — comparación para elegir",
+  "brief": "Rediseño de OfertasTelefonos para comparar el rendimiento entre Samsung Galaxy S y Motorola Edge (Edge 40, 50 y 60): evidencia de benchmark siempre citada, precios recolectados en local con su fecha, y enlaces de tienda en vivo conservados tal cual. Estados vacíos honestos para los datos que aún no existen (T2/T3).",
+  "feature": "odd/tasks/galaxy-edge-performance-prices.md",
+  "artboards": [
+    {
+      "file": "01-duel-split.html",
+      "title": "Duelo cara a cara",
+      "tradeoff": "Inmediato y emocional: dos columnas alineadas enfrentan Galaxy S23 FE y Edge 40 fila por fila; una tercera generación (Edge 50/60) necesita su propia franja y el detalle completo queda fuera de la primera vista.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-evidence-ledger.html",
+      "title": "Ledger de evidencia",
+      "tradeoff": "Máxima escaneabilidad y honestidad: matriz de 7 modelos con atributos en posición fija y fuentes al pie; es la opción más densa y la que peor envejece en pantallas chicas (se apila en filas).",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-decision-workbench.html",
+      "title": "Mesa de decisión",
+      "tradeoff": "Encuadra la elección como tarea de tres pasos con estados vacíos explícitos; guía mejor a quien decide, pero esconde el detalle crudo tras los controles y suma estados que mantener.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
