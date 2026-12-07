@@ -864,3 +864,22 @@ lines are guidance, not a cap. This document authorizes no delivery.
   area comparison, every value carrying its cited source (S2/S3 unchanged;
   T2 benchmark numbers stay out). T9/T10 done (L42), branch
   `feature/phone-comparison-redesign`, RDD off by user decision (L44).
+- L46 (T11 done at the implementation level, uncommitted; parent committed
+  it as the next action): the delegated writer implemented S13 — every
+  COMPARISON_CATALOG entry carries a GSMArena-sourced `spec` object
+  (chip/display/battery/charging/camera/os/weight + per-model source URL,
+  copied verbatim; nothing inferred; no benchmark number, T2 stays
+  blocked), the duel table renders 9 columns (PROCESADOR now sourced chip
+  + process + GPU with source-confirmed regional notes; PANTALLA;
+  BATERÍA Y CARGA; CÁMARAS; ACTUALIZACIONES; SEGURIDAD; BENCHMARK;
+  PRECIO LOCAL) and the strictly-higher numeric value per comparable area
+  carries a "líder en área" badge (ties → none; cameras/processor never
+  badge). Sources verified: GSMArena 12082 (S23), 12083 (S23+), 12520
+  (S23 FE), 13262 (S24 FE), 12204 (Edge 40), 13231 (Edge 50), 13779
+  (Edge 60). Observed checks on the working tree: node --test
+  tests/*.test.cjs **58 tests, 58 pass, 0 fail**; python3 -m unittest
+  discover -s tests **95 tests OK**; git diff --check clean. Risk for the
+  unit: the shared comparison-cell logic and its pinned assertions
+  changed (two pre-existing duel-cell assertions updated with sourced
+  values); the suite pins the new contract, so **Risk: none**. No
+  publication has been made for this unit yet.

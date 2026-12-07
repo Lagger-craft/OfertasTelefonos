@@ -534,14 +534,23 @@ test('comparison-ui builds honest duel cells from the T4 comparison API', () => 
   const cellsOf = (row) => Object.fromEntries(
     buildDuelCells(row).map((cell) => [cell.key, cell]));
   const edge = cellsOf(rows[1]);
-  assert.equal(edge.chip.text, 'Sin dato');
-  assert.equal(edge.battery.text, 'Sin dato');
+  // T11 (S13): the sourced chip renders instead of the old empty state.
+  assert.equal(edge.chip.text,
+    'Snapdragon 7 Gen 1 AE · 4 nm · Adreno 644');
+  assert.equal(edge.battery.text, '5.000 mAh · 68 W cable · 15 W inalámbrica');
   assert.equal(edge.security.text, 'Sin dato confirmado');
   assert.equal(edge.benchmark.text, 'Sin dato confirmado');
-  assert.doesNotMatch(JSON.stringify(Object.values(edge)), /\b\d{3,}\b/,
-    'Edge 50 cells must not carry invented figures');
+  // T11 (S13): every figure the Edge 50 cells render comes from its sourced
+  // GSMArena spec sheet — the no-spec cells still name their empty state.
+  const edgeSpec = COMPARISON_CATALOG
+    .find((entry) => entry.id === 'motorola_edge_50').spec;
+  assert.equal(edge.display.state, 'ok');
+  assert.ok(edge.display.text.includes(edgeSpec.display.resolution));
+  assert.ok(edge.battery.text.includes('5.000 mAh'));
+  assert.ok(edge.camera.text.includes(`+ ${edgeSpec.camera.tele.mp} MP tele`));
+  assert.ok(edge.updates.text.includes(`${edgeSpec.os.major_updates} OS mayores`));
   const s23 = cellsOf(rows[0]);
-  assert.match(s23.chip.text, /Snapdragon 8 Gen 2/);
+  assert.match(s23.chip.text, /Snapdragon 8 Gen 2 · 4 nm · Adreno 740/);
   assert.match(s23.battery.text, /3\.900\s*mAh/);
   // T5 renders no price yet: the column states its pending slot honestly.
   assert.equal(s23.price.text, 'Sin precio cargado en esta vista');
@@ -562,6 +571,270 @@ test('duel shell mounts only in a browser and its stylesheet stays scoped', () =
     '.processors {', '.fan-grid {', '.chart-grid {', '.recommendation {']) {
     assert.ok(!css.includes(legacy), `legacy selector touched: ${legacy}`);
   }
+});
+
+// --- T11 (S13): sourced hardware spec sheet + per-area duel leaders -------
+// Every hardware value the duel renders is copied from the GSMArena page
+// named in the entry's spec.source; nothing is inferred or completed, and no
+// benchmark number exists anywhere while T2 stays blocked.
+const HARDWARE_SPEC_EXPECTATIONS = {
+  s23: {
+    url: 'https://www.gsmarena.com/samsung_galaxy_s23-12082.php',
+    display: { type: 'Dynamic AMOLED 2X', size_in: 6.1, hz: 120, resolution: '1080x2340', nits: 1750 },
+    battery: { mah: 3900 },
+    charging: { wired_w: 25, wireless_w: 15 },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: { mp: 10, zoom: '3x', ois: true }, uw: { mp: 12 }, selfie_mp: 12,
+    },
+    chip: { name: 'Snapdragon 8 Gen 2', process_nm: 4, gpu: 'Adreno 740' },
+    os: { version: 'Android 13', major_updates: 4 },
+    weight_g: 168,
+  },
+  s23_plus: {
+    url: 'https://www.gsmarena.com/samsung_galaxy_s23_plus-12083.php',
+    display: { type: 'Dynamic AMOLED 2X', size_in: 6.6, hz: 120, resolution: '1080x2340', nits: 1750 },
+    battery: { mah: 4700 },
+    charging: { wired_w: 45, wireless_w: 15 },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: { mp: 10, zoom: '3x', ois: true }, uw: { mp: 12 }, selfie_mp: 12,
+    },
+    chip: { name: 'Snapdragon 8 Gen 2', process_nm: 4, gpu: 'Adreno 740' },
+    os: { version: 'Android 13', major_updates: 4 },
+    weight_g: 196,
+  },
+  s23_fe: {
+    url: 'https://www.gsmarena.com/samsung_galaxy_s23_fe-12520.php',
+    display: { type: 'Dynamic AMOLED 2X', size_in: 6.4, hz: 120, resolution: '1080x2340', nits: 1450 },
+    battery: { mah: 4500 },
+    charging: { wired_w: 25, wireless_w: 15 },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: { mp: 8, zoom: '3x', ois: true }, uw: { mp: 12 }, selfie_mp: 10,
+    },
+    chip: { name: 'Exynos 2200', process_nm: 4, gpu: 'Xclipse 920', note: 'Snapdragon 8 Gen 1 · Adreno 730 en EE. UU.' },
+    os: { version: 'Android 13', major_updates: 4 },
+    weight_g: 209,
+  },
+  s24_fe: {
+    url: 'https://www.gsmarena.com/samsung_galaxy_s24_fe-13262.php',
+    display: { type: 'Dynamic AMOLED 2X', size_in: 6.7, hz: 120, resolution: '1080x2340', nits: 1900 },
+    battery: { mah: 4700 },
+    charging: { wired_w: 25, wireless_w: 15 },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: { mp: 8, zoom: '3x', ois: true }, uw: { mp: 12 }, selfie_mp: 10,
+    },
+    chip: { name: 'Exynos 2400e', process_nm: 4, gpu: 'Xclipse 940' },
+    os: { version: 'Android 14', major_updates: 7 },
+    weight_g: 213,
+  },
+  motorola_edge_40: {
+    url: 'https://www.gsmarena.com/motorola_edge_40-12204.php',
+    display: { type: 'P-OLED', size_in: 6.55, hz: 144, resolution: '1080x2400', nits: 1200 },
+    battery: { mah: 4400 },
+    charging: { wired_w: 68, wireless_w: 15 },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: null, uw: { mp: 13, af: true }, selfie_mp: 32,
+    },
+    chip: { name: 'Dimensity 8020', process_nm: 6, gpu: 'Mali-G77 MC9' },
+    os: { version: 'Android 13', major_updates: 2 },
+    weight_g: 167,
+  },
+  motorola_edge_50: {
+    url: 'https://www.gsmarena.com/motorola_edge_50-13231.php',
+    display: { type: 'P-OLED', size_in: 6.7, hz: 120, resolution: '1220x2712', nits: 1600 },
+    battery: { mah: 5000 },
+    charging: { wired_w: 68, wireless_w: 15 },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: { mp: 10, zoom: '3x', ois: true }, uw: { mp: 13 }, selfie_mp: 32,
+    },
+    chip: { name: 'Snapdragon 7 Gen 1 AE', process_nm: 4, gpu: 'Adreno 644' },
+    os: { version: 'Android 14', major_updates: 5 },
+    weight_g: 180,
+  },
+  motorola_edge_60: {
+    url: 'https://www.gsmarena.com/motorola_edge_60-13779.php',
+    display: { type: 'P-OLED', size_in: 6.67, hz: 120, resolution: '1220x2712', nits: 4500 },
+    battery: { mah: 5200 },
+    charging: { wired_w: 68, wireless_w: null },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: { mp: 10, zoom: '3x', ois: true }, uw: { mp: 50 }, selfie_mp: 50,
+    },
+    chip: { name: 'Dimensity 7300', process_nm: 4, gpu: 'Mali-G615 MC2', note: 'Dimensity 7400 en India' },
+    os: { version: 'Android 15', major_updates: 3 },
+    weight_g: 179,
+  },
+};
+
+test('every catalog entry carries its GSMArena-sourced hardware spec values', () => {
+  assert.deepEqual(
+    Object.keys(HARDWARE_SPEC_EXPECTATIONS).sort(),
+    COMPARISON_CATALOG.map((entry) => entry.id).sort(),
+    'the expected spec sheet must cover exactly the catalog',
+  );
+  for (const [id, expected] of Object.entries(HARDWARE_SPEC_EXPECTATIONS)) {
+    const entry = COMPARISON_CATALOG.find((model) => model.id === id);
+    const spec = entry.spec;
+    assert.ok(spec && typeof spec === 'object', `spec missing for ${id}`);
+    assert.equal(spec.source.label, 'GSMArena', id);
+    assert.equal(spec.source.url, expected.url, `source url for ${id}`);
+    assert.deepEqual(spec.display, expected.display, `display for ${id}`);
+    assert.deepEqual(spec.chip, expected.chip, `chip for ${id}`);
+    assert.deepEqual(spec.battery, expected.battery, `battery for ${id}`);
+    assert.deepEqual(spec.charging, expected.charging, `charging for ${id}`);
+    assert.deepEqual(spec.camera, expected.camera, `camera for ${id}`);
+    assert.deepEqual(spec.os, expected.os, `os for ${id}`);
+    assert.equal(spec.weight_g, expected.weight_g, `weight for ${id}`);
+    // T11 adds data without moving the pre-existing fields or their behavior.
+    assert.ok('chip_variants' in entry, id);
+    assert.ok('battery_mah' in entry, id);
+    assert.ok('security_until' in entry, id);
+    assert.ok('tracked' in entry, id);
+    assert.equal(entry.security_until,
+      id.startsWith('motorola_') ? null : entry.security_until, id);
+  }
+  // The legacy support/spec windows still agree with the support table.
+  for (const key of Object.keys(MODEL_SPECS)) {
+    const entry = COMPARISON_CATALOG.find((model) => model.id === key);
+    assert.equal(entry.battery_mah, MODEL_SPECS[key].battery_mah, key);
+    assert.equal(entry.security_until, MODEL_UPDATE_SUPPORT[key].security_until, key);
+  }
+});
+
+test('duel hardware cells render each sourced spec and name the empty state', () => {
+  const { buildDuelRows, buildDuelCells, NO_DATA } = comparisonUI();
+  const rows = buildDuelRows(COMPARISON_CATALOG.map((entry) => entry.id));
+  assert.equal(rows.length, COMPARISON_CATALOG.length);
+  const cellsOf = (id) => Object.fromEntries(
+    buildDuelCells(rows.find((row) => row.id === id), rows).map((cell) => [cell.key, cell]));
+  const s23 = cellsOf('s23');
+  assert.equal(s23.display.text, '6,1″ · Dynamic AMOLED 2X · 120 Hz · 1080x2340 · 1.750 nits');
+  assert.equal(s23.battery.text, '3.900 mAh · 25 W cable · 15 W inalámbrica');
+  assert.equal(s23.camera.text, '50 MP OIS + 10 MP tele 3x OIS + 12 MP ultrawide · Frontal 12 MP');
+  assert.equal(s23.updates.text, '4 OS mayores · Android 13');
+  const edge40 = cellsOf('motorola_edge_40');
+  assert.equal(edge40.display.text, '6,55″ · P-OLED · 144 Hz · 1080x2400 · 1.200 nits');
+  assert.equal(edge40.battery.text, '4.400 mAh · 68 W cable · 15 W inalámbrica');
+  // The Edge 40 has no telephoto: the source confirms the absence, so the
+  // cell names it instead of dropping or inventing the lens.
+  assert.equal(edge40.camera.text, '50 MP OIS + 13 MP ultrawide AF · sin telefoto · Frontal 32 MP');
+  assert.equal(edge40.updates.text, '2 OS mayores · Android 13');
+  const edge60 = cellsOf('motorola_edge_60');
+  assert.equal(edge60.display.text, '6,67″ · P-OLED · 120 Hz · 1220x2712 · 4.500 nits');
+  assert.equal(edge60.battery.text, '5.200 mAh · 68 W cable · sin inalámbrica');
+  assert.equal(edge60.camera.text, '50 MP OIS + 10 MP tele 3x OIS + 50 MP ultrawide · Frontal 50 MP');
+  assert.equal(edge60.updates.text, '3 OS mayores · Android 15');
+  // A row without a sourced spec object renders the named empty state.
+  const unknown = Object.fromEntries(buildDuelCells({
+    id: 'motorola_edge_99',
+    label: 'Fuera del catálogo',
+    chip_variants: [],
+    battery_mah: null,
+    security_until: null,
+    tracked: false,
+    best_price: null,
+    benchmark: { status: 'unverified' },
+  }).map((cell) => [cell.key, cell]));
+  for (const key of ['display', 'battery', 'camera', 'updates']) {
+    assert.equal(unknown[key].text, NO_DATA, key);
+    assert.equal(unknown[key].state, 'missing', key);
+  }
+});
+
+test('per-area leader badges mark the strictly higher value and never a tie', () => {
+  const { buildDuelRows, buildDuelCells, duelLeaders, DUEL_AREAS, LEADER_BADGE_TEXT } =
+    comparisonUI();
+  // Only directly comparable numbers decide an area winner: no camera and
+  // no processor comparison (composition is shown as facts, T2 is blocked).
+  assert.deepEqual(DUEL_AREAS.map((area) => area.key).sort(), [
+    'battery_mah', 'charging_wired', 'charging_wireless',
+    'display_hz', 'display_nits', 'os_major_updates',
+  ]);
+  const defaults = buildDuelRows(null);
+  const leaders = duelLeaders(defaults);
+  assert.equal(leaders.charging_wired, 's23_plus'); // 45 W vs three 25 W
+  assert.equal(leaders.display_nits, 's24_fe'); // 1900 vs 1450/1750/1750
+  assert.equal(leaders.os_major_updates, 's24_fe'); // 7 vs three 4s
+  assert.equal(leaders.battery_mah, null); // 4700 mAh tie at the top
+  assert.equal(leaders.display_hz, null); // everybody is 120 Hz
+  assert.equal(leaders.charging_wireless, null); // everybody is 15 W
+  // Cross-family duel: every number wins or ties on its own.
+  const cross = buildDuelRows(['s23', 'motorola_edge_40']);
+  const crossLeaders = duelLeaders(cross);
+  assert.equal(crossLeaders.battery_mah, 'motorola_edge_40'); // 4400 > 3900
+  assert.equal(crossLeaders.display_hz, 'motorola_edge_40'); // 144 > 120
+  assert.equal(crossLeaders.charging_wired, 'motorola_edge_40'); // 68 > 25
+  assert.equal(crossLeaders.display_nits, 's23'); // 1750 > 1200
+  assert.equal(crossLeaders.os_major_updates, 's23'); // 4 > 2
+  assert.equal(crossLeaders.charging_wireless, null); // 15 vs 15 tie
+  const cellsOf = (id) => Object.fromEntries(
+    buildDuelCells(cross.find((row) => row.id === id), cross)
+      .map((cell) => [cell.key, cell]));
+  const edge40 = cellsOf('motorola_edge_40');
+  assert.equal(edge40.battery.leader, true);
+  assert.equal(edge40.display.leader, true); // leads on 144 Hz
+  assert.equal(edge40.updates.leader, false);
+  const s23 = cellsOf('s23');
+  assert.equal(s23.display.leader, true); // leads on nits even at 120 Hz
+  assert.equal(s23.battery.leader, false);
+  assert.equal(s23.updates.leader, true);
+  for (const cells of [edge40, s23]) {
+    assert.equal(cells.camera.leader, false, 'cameras never get a winner badge');
+    assert.equal(cells.chip.leader, false, 'processors never get a winner badge');
+    assert.equal(cells.benchmark.leader, false);
+  }
+  // One phone selected: there is nobody to compare with, so no badge at all.
+  const solo = buildDuelRows(['s23']);
+  assert.ok(Object.values(duelLeaders(solo)).every((winner) => winner === null));
+  assert.ok(buildDuelCells(solo[0], solo).every((cell) => cell.leader === false));
+  assert.equal(LEADER_BADGE_TEXT, 'líder en área');
+});
+
+test('no benchmark number reaches any duel cell while T2 stays blocked', () => {
+  const { buildDuelRows, buildDuelCells, EMPTY_SLOTS } = comparisonUI();
+  const rows = buildDuelRows(COMPARISON_CATALOG.map((entry) => entry.id),
+    [makeOffer('s23', 320000)]);
+  for (const row of rows) {
+    const cells = buildDuelCells(row, rows);
+    const benchmark = cells.find((cell) => cell.key === 'benchmark');
+    assert.equal(benchmark.state, 'empty', row.id);
+    assert.equal(benchmark.text, 'Sin dato confirmado', row.id);
+    assert.doesNotMatch(benchmark.text, /\d/, row.id);
+    for (const cell of cells) {
+      assert.doesNotMatch(cell.text, /antutu|geekbench|score|puntuaci/i,
+        `${row.id} ${cell.key}`);
+    }
+  }
+  assert.doesNotMatch(EMPTY_SLOTS.benchmark, /\d/);
+});
+
+test('duel table headers match the rendered column labels and the column count', () => {
+  const { buildDuelRows, buildDuelCells, DUEL_COLUMN_LABELS, DUEL_COLUMN_COUNT } =
+    comparisonUI();
+  const html = pageHtml();
+  const start = html.indexOf('id="duel-table"');
+  const end = html.indexOf('</table>', start);
+  assert.ok(start >= 0 && end > start, 'duel table missing');
+  const table = html.slice(start, end);
+  const headers = [...table.matchAll(/<th scope="col">([^<]+)<\/th>/g)]
+    .map((match) => match[1]);
+  const rows = buildDuelRows(null);
+  const labels = buildDuelCells(rows[0], rows).map((cell) => cell.label);
+  // Same column names on both sides (the header row is styled uppercase).
+  assert.deepEqual(headers.map((header) => header.toLowerCase()),
+    labels.map((label) => label.toLowerCase()));
+  assert.deepEqual(labels, DUEL_COLUMN_LABELS);
+  assert.equal(DUEL_COLUMN_COUNT, labels.length);
+  assert.equal(headers.length, DUEL_COLUMN_COUNT);
+  // The static loading row and the renderer span every column.
+  assert.match(table, /<td colspan="9">/);
+  assert.match(readProjectFile('comparison-ui.js'), /cell\.colSpan = DUEL_COLUMN_COUNT/);
+  assert.match(html, /<caption class="sr-only">[^<]*pantalla[^<]*c[áa]maras[^<]*<\/caption>/i);
 });
 
 // --- T7 (S4/S5/S6/S7/S12): the page module consumes the committed T6

@@ -210,11 +210,56 @@ duel section renders collected Edge offers as soon as a capture contains
 them inside the budget bands. Their security window reads "Sin dato
 confirmado"
 (Motorola publishes no dated security pledge for these units) and the Edge 50
-and Edge 60 chips/battery read "Sin dato" because no spec sheet source has
-been verified yet. Selections are pure client-side state: no extra network
+and Edge 60 chip cell still reads "Sin dato": the chip-variant field keeps
+its previous behavior (T2 stays blocked), while the hardware columns below
+draw on the sourced spec sheet of each entry. Selections are pure client-side
+state: no extra network
 calls, nothing persisted. (T9, S12: the superseded legacy offer tabs and
 the old model-comparison table were retired; the weekly history charts,
 the budget strip and the live-search button remain.)
+
+### Sourced hardware specs (T11, S13)
+
+Every catalog entry carries a `spec` object copied verbatim from one
+GSMArena page — `spec.source` names the label and the URL — with the shape
+chip `{name, process_nm, gpu, note?}`, display `{type, size_in, hz,
+resolution, nits}`, battery `{mah}`, charging `{wired_w, wireless_w}`,
+camera `{main_mp, main_ois, tele, uw, selfie_mp}`, os `{version,
+major_updates}`, `weight_g`. The `PROCESADOR` duel cell renders the sourced
+chip (falling back to the legacy regional variants when no sourced chip
+exists), including the source-confirmed regional note (Galaxy S23 FE:
+Snapdragon in the US; Edge 60: Dimensity 7400 in India). Nothing is
+inferred, rounded or completed, and no benchmark number lives in the
+catalog or in any cell while T2 stays blocked.
+
+| Catalog id | Source |
+| --- | --- |
+| `s23` | https://www.gsmarena.com/samsung_galaxy_s23-12082.php |
+| `s23_plus` | https://www.gsmarena.com/samsung_galaxy_s23_plus-12083.php |
+| `s23_fe` | https://www.gsmarena.com/samsung_galaxy_s23_fe-12520.php |
+| `s24_fe` | https://www.gsmarena.com/samsung_galaxy_s24_fe-13262.php |
+| `motorola_edge_40` | https://www.gsmarena.com/motorola_edge_40-12204.php |
+| `motorola_edge_50` | https://www.gsmarena.com/motorola_edge_50-13231.php |
+| `motorola_edge_60` | https://www.gsmarena.com/motorola_edge_60-13779.php |
+
+The duel columns are `MODELO`, `PROCESADOR`, `PANTALLA` (size, panel type,
+refresh rate, resolution, peak nits), `BATERÍA Y CARGA` (mAh plus wired and
+wireless watts), `CÁMARAS` (rear composition with OIS/telephoto/ultrawide
+presence, plus the front camera), `ACTUALIZACIONES` (`N OS mayores` plus the
+Android version), `SEGURIDAD HASTA`, `BENCHMARK` and `PRECIO LOCAL`; the
+index.html header row and the cells' `data-label` use the same column names.
+A cell without a sourced spec renders the named empty state "Sin dato
+confirmado"; inside a sourced spec `null` means the source confirms the
+absence — the Edge 40 lists "sin telefoto" and the Edge 60 "sin
+inalámbrica" — so an absent value is stated, never invented.
+
+Where two selected phones are directly comparable on a number — battery
+mAh, charging watts, display Hz or nits, major OS updates — the strictly
+higher value carries the small `.duel-leader-badge` ("líder en área") from
+`styles.css`. A tie at the top, a missing value or a single selected phone
+renders no badge at all, camera composition never gets a winner (it is shown
+as facts), and the processor column declares no winner either while T2 is
+blocked.
 
 ## GitHub Pages
 
@@ -275,8 +320,12 @@ weekly-default price source, the local-day date input and its direct
 snapshot path, the daily file's ok/absent/invalid/error states with the
 collection timestamp, the single `safeOfferUrl` allowlist alongside the
 eight retained live search URLs, and benchmark cells that stay no-source
-while local prices are wired. All automated tests use fixtures and make no
-network calls.
+while local prices are wired, plus T11 (S13): the GSMArena-sourced hardware
+spec values and source URLs of every catalog entry, the per-area leader
+badges (a tie or a single selection gets none, cameras and processors never
+get one), the duel hardware cells with their "Sin dato confirmado" empty
+state and the header/`data-label` column parity. All automated tests use
+fixtures and make no network calls.
 
 ## Data format
 

@@ -32,6 +32,17 @@
     no_selection: 'Elegí al menos un teléfono para ver el duelo.',
   };
 
+  // Columns rendered by the duel table: MODELO, PROCESADOR, PANTALLA,
+  // BATERÍA Y CARGA, CÁMARAS, ACTUALIZACIONES, SEGURIDAD HASTA, BENCHMARK and
+  // PRECIO LOCAL. The index.html header row and every data-label use the
+  // same column names, so the count below must stay in step with both.
+  const LEADER_BADGE_TEXT = 'líder en área';
+  const DUEL_COLUMN_COUNT = 9;
+  const DUEL_COLUMN_LABELS = [
+    'Modelo', 'Procesador', 'Pantalla', 'Batería y carga', 'Cámaras',
+    'Actualizaciones', 'Seguridad hasta', 'Benchmark', 'Precio local',
+  ];
+
   function buildPickerEntries(selectedIds) {
     const selected = new Set(core.comparisonSelection(selectedIds));
     return core.COMPARISON_CATALOG.map((entry) => ({
@@ -50,10 +61,145 @@
     }).format(date);
   }
 
-  function batteryLabel(batteryMah) {
-    return Number.isSafeInteger(batteryMah) && batteryMah > 0
-      ? `${new Intl.NumberFormat('es-CL').format(batteryMah)} mAh`
-      : NO_SPEC;
+  // --- T11 (S13): sourced hardware columns + per-area leaders ---------------
+  // The hardware columns render the catalog's sourced spec object (one
+  // GSMArena page per model). A missing spec object is the honest
+  // "Sin dato confirmado" state; inside a sourced spec, null means the source
+  // confirms the absence (Edge 40: no telephoto, Edge 60: no wireless
+  // charging), so those cells name the absence instead of inventing a value.
+  const SPEC_EMPTY = NO_DATA;
+
+  function specForId(id) {
+    const entry = core.COMPARISON_CATALOG.find((model) => model.id === id);
+    const spec = entry && entry.spec;
+    return spec && typeof spec === 'object' && !Array.isArray(spec) ? spec : null;
+  }
+
+  function countLabel(value) {
+    return Number.isFinite(value) ? new Intl.NumberFormat('es-CL').format(value) : null;
+  }
+
+  function sizeLabel(value) {
+    return Number.isFinite(value)
+      ? new Intl.NumberFormat('es-CL', { useGrouping: false, maximumFractionDigits: 2 }).format(value)
+      : null;
+  }
+
+  function displayLabel(spec) {
+    const display = spec && spec.display && typeof spec.display === 'object'
+      ? spec.display : null;
+    if (!display) return null;
+    const parts = [];
+    const size = sizeLabel(display.size_in);
+    if (size) parts.push(`${size}″`);
+    if (typeof display.type === 'string' && display.type) parts.push(display.type);
+    if (Number.isFinite(display.hz)) parts.push(`${display.hz} Hz`);
+    if (typeof display.resolution === 'string' && display.resolution) {
+      parts.push(display.resolution);
+    }
+    const nits = countLabel(display.nits);
+    if (nits) parts.push(`${nits} nits`);
+    return parts.length ? parts.join(' · ') : null;
+  }
+
+  function batteryAndChargeLabel(spec) {
+    const battery = spec && spec.battery && typeof spec.battery === 'object'
+      ? spec.battery : null;
+    const mah = countLabel(battery && battery.mah);
+    if (!mah) return null;
+    let text = `${mah} mAh`;
+    const charging = spec.charging && typeof spec.charging === 'object'
+      ? spec.charging : null;
+    if (charging) {
+      if (Number.isFinite(charging.wired_w)) text += ` · ${charging.wired_w} W cable`;
+      text += Number.isFinite(charging.wireless_w)
+        ? ` · ${charging.wireless_w} W inalámbrica`
+        : ' · sin inalámbrica';
+    }
+    return text;
+  }
+
+  function cameraLabel(spec) {
+    const camera = spec && spec.camera && typeof spec.camera === 'object'
+      ? spec.camera : null;
+    if (!camera) return null;
+    const rear = [];
+    if (Number.isFinite(camera.main_mp)) {
+      rear.push(`${camera.main_mp} MP${camera.main_ois ? ' OIS' : ''}`);
+    }
+    if (camera.tele && typeof camera.tele === 'object') {
+      let lens = `${camera.tele.mp} MP tele`;
+      if (typeof camera.tele.zoom === 'string' && camera.tele.zoom) {
+        lens += ` ${camera.tele.zoom}`;
+      }
+      if (camera.tele.ois) lens += ' OIS';
+      rear.push(lens);
+    }
+    const uw = camera.uw;
+    if (uw && typeof uw === 'object' && Number.isFinite(uw.mp)) {
+      rear.push(`${uw.mp} MP ultrawide${uw.af ? ' AF' : ''}`);
+    }
+    if (!rear.length) return null;
+    let text = rear.join(' + ');
+    if (camera.tele === null) text += ' · sin telefoto';
+    if (Number.isFinite(camera.selfie_mp)) text += ` · Frontal ${camera.selfie_mp} MP`;
+    return text;
+  }
+
+  function osUpdatesLabel(spec) {
+    const os = spec && spec.os && typeof spec.os === 'object' ? spec.os : null;
+    if (!os || !Number.isFinite(os.major_updates)) return null;
+    let text = `${os.major_updates} OS mayores`;
+    if (typeof os.version === 'string' && os.version) text += ` · ${os.version}`;
+    return text;
+  }
+
+  // Areas where two selected phones are directly comparable on a number: the
+  // strictly higher value of the selection is the leader. A tie at the top,
+  // a missing value or a single selected phone means no leader at all — the
+  // badge never pretends a difference that the numbers do not show. Cameras
+  // and processors are deliberately absent: composition is shown as facts
+  // and T2 (benchmarks) stays blocked, so no winner is ever declared there.
+  const DUEL_AREAS = [
+    { key: 'display_hz', cell: 'display', value: (spec) => spec.display && spec.display.hz },
+    { key: 'display_nits', cell: 'display', value: (spec) => spec.display && spec.display.nits },
+    { key: 'battery_mah', cell: 'battery', value: (spec) => spec.battery && spec.battery.mah },
+    { key: 'charging_wired', cell: 'battery', value: (spec) => spec.charging && spec.charging.wired_w },
+    { key: 'charging_wireless', cell: 'battery', value: (spec) => spec.charging && spec.charging.wireless_w },
+    { key: 'os_major_updates', cell: 'updates', value: (spec) => spec.os && spec.os.major_updates },
+  ];
+
+  // { areaKey: idOfTheLeaderOrNull } for one selection of rows.
+  function duelLeaders(rows) {
+    const list = (Array.isArray(rows) ? rows : [])
+      .filter((row) => row && typeof row.id === 'string');
+    const leaders = {};
+    for (const area of DUEL_AREAS) {
+      const values = [];
+      for (const row of list) {
+        const spec = specForId(row.id);
+        const value = spec ? area.value(spec) : null;
+        if (Number.isFinite(value)) values.push({ id: row.id, value });
+      }
+      if (values.length < 2) {
+        leaders[area.key] = null;
+        continue;
+      }
+      let best = null;
+      let winner = null;
+      let tie = false;
+      for (const entry of values) {
+        if (best === null || entry.value > best) {
+          best = entry.value;
+          winner = entry.id;
+          tie = false;
+        } else if (entry.value === best) {
+          tie = true;
+        }
+      }
+      leaders[area.key] = tie ? null : winner;
+    }
+    return leaders;
   }
 
   // Price context set by comparison-page.js (T6): the renderer keeps the
@@ -81,35 +227,66 @@
     return data.comparisonRows(selectedIds, offers, budget);
   }
 
-  function buildDuelCells(row) {
+  // `peers` is the full selection: it is what makes a "líder en área" badge
+  // possible. Without it (a single row) no area is comparable and no badge
+  // is produced. Every cell carries `leader`, true only for the strictly
+  // higher value of a directly comparable number.
+  // T11 (S13): the sourced chip (name + process + GPU, with the source
+  // confirmed regional note) takes precedence; the legacy chip_variants
+  // remain the fallback so behavior is unchanged when no spec exists.
+  function chipLabel(spec) {
+    if (!spec || !spec.chip || !spec.chip.name) return null;
+    const parts = [spec.chip.name];
+    if (spec.chip.process_nm) parts.push(`${spec.chip.process_nm} nm`);
+    if (spec.chip.gpu) parts.push(spec.chip.gpu);
+    let text = parts.join(' · ');
+    if (spec.chip.note) text += ` · ${spec.chip.note}`;
+    return text;
+  }
+
+  function buildDuelCells(row, peers) {
     const variants = Array.isArray(row.chip_variants) ? row.chip_variants : [];
     const benchmark = row.benchmark || { status: 'unverified' };
     const verified = benchmark.status === 'verified';
+    const spec = specForId(row.id);
+    const leaders = duelLeaders(peers || [row]);
+    const leads = (cellKey) => DUEL_AREAS.some((area) =>
+      area.cell === cellKey && leaders[area.key] === row.id);
+    const specCell = (key, label, text) => ({
+      key,
+      label,
+      state: text ? 'ok' : 'missing',
+      text: text || SPEC_EMPTY,
+      leader: leads(key),
+    });
     return [
-      { key: 'model', label: 'Modelo', state: 'ok', text: row.label },
+      { key: 'model', label: 'Modelo', state: 'ok', text: row.label, leader: false },
       {
         key: 'chip',
         label: 'Procesador',
-        state: variants.length ? 'ok' : 'missing',
-        text: variants.length ? variants.map((variant) => variant.chip).join(' · ') : NO_SPEC,
+        state: (spec && spec.chip && spec.chip.name) || variants.length ? 'ok' : 'missing',
+        text: chipLabel(spec) || (variants.length
+          ? variants.map((variant) => variant.chip).join(' · ')
+          : NO_SPEC),
+        leader: false,
       },
-      {
-        key: 'battery',
-        label: 'Batería',
-        state: Number.isSafeInteger(row.battery_mah) && row.battery_mah > 0 ? 'ok' : 'missing',
-        text: batteryLabel(row.battery_mah),
-      },
+      specCell('display', 'Pantalla', spec && displayLabel(spec)),
+      specCell('battery', 'Batería y carga', spec && batteryAndChargeLabel(spec)),
+      specCell('camera', 'Cámaras', spec && cameraLabel(spec)),
+      specCell('updates', 'Actualizaciones', spec && osUpdatesLabel(spec)),
       {
         key: 'security',
         label: 'Seguridad hasta',
         state: row.security_until ? 'ok' : 'missing',
         text: securityLabel(row.security_until),
+        leader: false,
       },
       {
         key: 'benchmark',
         label: 'Benchmark',
         state: verified ? 'ok' : 'empty',
         text: verified ? 'Valor con cita publicada' : NO_DATA,
+        leader: false,
       },
       {
         key: 'price',
@@ -120,6 +297,7 @@
         text: Number.isSafeInteger(row.best_price) && row.best_price > 0
           ? core.formatCLP(row.best_price)
           : row.tracked ? PENDING_PRICE : UNTRACKED_PRICE,
+        leader: false,
       },
     ];
   }
@@ -142,7 +320,7 @@
       const row = doc.createElement('tr');
       row.className = 'duel-empty-row';
       const cell = doc.createElement('td');
-      cell.colSpan = 6;
+      cell.colSpan = DUEL_COLUMN_COUNT;
       cell.textContent = EMPTY_SLOTS.no_selection;
       row.append(cell);
       tbody.append(row);
@@ -150,7 +328,7 @@
     }
     for (const row of rows) {
       const tr = doc.createElement('tr');
-      for (const cell of buildDuelCells(row)) {
+      for (const cell of buildDuelCells(row, rows)) {
         const td = doc.createElement('td');
         td.dataset.label = cell.label;
         const span = doc.createElement('span');
@@ -158,6 +336,14 @@
           ? 'duel-model'
           : `duel-cell duel-cell-${cell.state}`;
         span.textContent = cell.text;
+        if (cell.leader) {
+          // Small badge: this phone holds the strictly higher value of this
+          // hardware area among the phones on screen (ties show no badge).
+          const badge = doc.createElement('span');
+          badge.className = 'duel-leader-badge';
+          badge.textContent = LEADER_BADGE_TEXT;
+          span.append(badge);
+        }
         td.append(span);
         tr.append(td);
       }
@@ -205,6 +391,11 @@
     PENDING_PRICE,
     UNTRACKED_PRICE,
     EMPTY_SLOTS,
+    LEADER_BADGE_TEXT,
+    DUEL_COLUMN_COUNT,
+    DUEL_COLUMN_LABELS,
+    DUEL_AREAS,
+    duelLeaders,
     setDuelPriceContext,
     getDuelPriceContext,
     buildPickerEntries,

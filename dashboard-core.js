@@ -58,11 +58,131 @@
   // spec-site listings for "motorola edge 40 specifications" (GSMArena,
   // PhoneArena, GSMchoice). Motorola does not publish a dated security
   // window for the Chilean Edge 40, so security_until stays null and the
-  // table renders "Sin dato". Edge 50 and Edge 60 have no verified spec
-  // sheet yet (T2 is blocked), so their chip_variants stay empty and
-  // battery/security stay null: the table renders the honest "Sin dato"
-  // state instead of an invented specification, and no benchmark value
-  // lives in the catalog at all (see comparison-data.js benchmarkEvidence).
+  // table renders "Sin dato". The chip-variant and security-window fields
+  // of every model keep their previous behavior (T2 stays blocked), and no
+  // benchmark value lives in the catalog at all (see comparison-data.js
+  // benchmarkEvidence); the per-model hardware values the duel compares
+  // live in SOURCED_HARDWARE_SPECS below (T11/S13, one GSMArena page each).
+  // T11 (S13): the sourced hardware spec sheet behind the duel's hardware
+  // columns. Every value is copied verbatim from the GSMArena page named in
+  // `source` (one URL per model): nothing is inferred, rounded or completed,
+  // and no benchmark number lives here (T2 stays blocked). Inside a sourced
+  // spec, `null` means the source confirms the absence (the Edge 40 has no
+  // telephoto lens, the Edge 60 ships without wireless charging); an entry
+  // without a spec object is the honest "Sin dato confirmado" state the UI
+  // renders. Shape: display {type,size_in,hz,resolution,nits}, battery {mah},
+  // charging {wired_w,wireless_w}, camera {main_mp,main_ois,tele,uw,selfie_mp},
+  // os {version,major_updates}, weight_g, source {label,url}. The Edge 60
+  // battery is the Global variant GSMArena lists at 5200 mAh (the source
+  // also lists a 5500 mAh China/India variant, which is not catalogued).
+  const SOURCED_HARDWARE_SPECS = {
+    s23: {
+      chip: { name: 'Snapdragon 8 Gen 2', process_nm: 4, gpu: 'Adreno 740' },
+      display: { type: 'Dynamic AMOLED 2X', size_in: 6.1, hz: 120, resolution: '1080x2340', nits: 1750 },
+      battery: { mah: 3900 },
+      charging: { wired_w: 25, wireless_w: 15 },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: { mp: 10, zoom: '3x', ois: true },
+        uw: { mp: 12 },
+        selfie_mp: 12,
+      },
+      os: { version: 'Android 13', major_updates: 4 },
+      weight_g: 168,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/samsung_galaxy_s23-12082.php' },
+    },
+    s23_plus: {
+      chip: { name: 'Snapdragon 8 Gen 2', process_nm: 4, gpu: 'Adreno 740' },
+      display: { type: 'Dynamic AMOLED 2X', size_in: 6.6, hz: 120, resolution: '1080x2340', nits: 1750 },
+      battery: { mah: 4700 },
+      charging: { wired_w: 45, wireless_w: 15 },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: { mp: 10, zoom: '3x', ois: true },
+        uw: { mp: 12 },
+        selfie_mp: 12,
+      },
+      os: { version: 'Android 13', major_updates: 4 },
+      weight_g: 196,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/samsung_galaxy_s23_plus-12083.php' },
+    },
+    s23_fe: {
+      chip: { name: 'Exynos 2200', process_nm: 4, gpu: 'Xclipse 920', note: 'Snapdragon 8 Gen 1 · Adreno 730 en EE. UU.' },
+      display: { type: 'Dynamic AMOLED 2X', size_in: 6.4, hz: 120, resolution: '1080x2340', nits: 1450 },
+      battery: { mah: 4500 },
+      charging: { wired_w: 25, wireless_w: 15 },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: { mp: 8, zoom: '3x', ois: true },
+        uw: { mp: 12 },
+        selfie_mp: 10,
+      },
+      os: { version: 'Android 13', major_updates: 4 },
+      weight_g: 209,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/samsung_galaxy_s23_fe-12520.php' },
+    },
+    s24_fe: {
+      chip: { name: 'Exynos 2400e', process_nm: 4, gpu: 'Xclipse 940' },
+      display: { type: 'Dynamic AMOLED 2X', size_in: 6.7, hz: 120, resolution: '1080x2340', nits: 1900 },
+      battery: { mah: 4700 },
+      charging: { wired_w: 25, wireless_w: 15 },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: { mp: 8, zoom: '3x', ois: true },
+        uw: { mp: 12 },
+        selfie_mp: 10,
+      },
+      os: { version: 'Android 14', major_updates: 7 },
+      weight_g: 213,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/samsung_galaxy_s24_fe-13262.php' },
+    },
+    motorola_edge_40: {
+      chip: { name: 'Dimensity 8020', process_nm: 6, gpu: 'Mali-G77 MC9' },
+      display: { type: 'P-OLED', size_in: 6.55, hz: 144, resolution: '1080x2400', nits: 1200 },
+      battery: { mah: 4400 },
+      charging: { wired_w: 68, wireless_w: 15 },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: null,
+        uw: { mp: 13, af: true },
+        selfie_mp: 32,
+      },
+      os: { version: 'Android 13', major_updates: 2 },
+      weight_g: 167,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/motorola_edge_40-12204.php' },
+    },
+    motorola_edge_50: {
+      chip: { name: 'Snapdragon 7 Gen 1 AE', process_nm: 4, gpu: 'Adreno 644' },
+      display: { type: 'P-OLED', size_in: 6.7, hz: 120, resolution: '1220x2712', nits: 1600 },
+      battery: { mah: 5000 },
+      charging: { wired_w: 68, wireless_w: 15 },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: { mp: 10, zoom: '3x', ois: true },
+        uw: { mp: 13 },
+        selfie_mp: 32,
+      },
+      os: { version: 'Android 14', major_updates: 5 },
+      weight_g: 180,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/motorola_edge_50-13231.php' },
+    },
+    motorola_edge_60: {
+      chip: { name: 'Dimensity 7300', process_nm: 4, gpu: 'Mali-G615 MC2', note: 'Dimensity 7400 en India' },
+      display: { type: 'P-OLED', size_in: 6.67, hz: 120, resolution: '1220x2712', nits: 4500 },
+      battery: { mah: 5200 },
+      charging: { wired_w: 68, wireless_w: null },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: { mp: 10, zoom: '3x', ois: true },
+        uw: { mp: 50 },
+        selfie_mp: 50,
+      },
+      os: { version: 'Android 15', major_updates: 3 },
+      weight_g: 179,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/motorola_edge_60-13779.php' },
+    },
+  };
+
   // `tracked` marks the models whose best price the current page pipeline
   // (MODELS) renders: tracked:false shows the no-price-tracking message
   // instead of a fabricated offer. The collector does search the base Edge
@@ -81,6 +201,7 @@
       chip_variants: MODEL_SPECS[id].chip_variants,
       battery_mah: MODEL_SPECS[id].battery_mah,
       security_until: MODEL_SPECS[id].security_until,
+      spec: SOURCED_HARDWARE_SPECS[id],
       tracked: true,
     })),
     {
@@ -89,16 +210,21 @@
       chip_variants: [{ chip: 'Dimensity 8020', region: 'todas las regiones' }],
       battery_mah: 4400,
       security_until: null,
+      spec: SOURCED_HARDWARE_SPECS.motorola_edge_40,
       tracked: false,
     },
     {
-      // No source-backed spec verified yet (T2 blocked): empty chips and
-      // null battery/security are the honest "no data" state, never a guess.
+      // chip_variants/battery_mah/security_until keep their existing shape
+      // and behavior (the chip-variant and security-window fields are not
+      // sourced by T11 and T2 stays blocked): empty chips and null
+      // battery/security still render the honest "Sin dato" state. The
+      // sourced hardware values the duel shows come from `spec` instead.
       id: 'motorola_edge_50',
       label: 'Motorola Edge 50',
       chip_variants: [],
       battery_mah: null,
       security_until: null,
+      spec: SOURCED_HARDWARE_SPECS.motorola_edge_50,
       tracked: false,
     },
     {
@@ -107,6 +233,7 @@
       chip_variants: [],
       battery_mah: null,
       security_until: null,
+      spec: SOURCED_HARDWARE_SPECS.motorola_edge_60,
       tracked: false,
     },
   ];
