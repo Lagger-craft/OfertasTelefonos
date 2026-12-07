@@ -49,8 +49,8 @@
     },
   };
   // Selectable comparison catalog (T2/T4/S1-S3): the tracked models plus the
-  // base Motorola Edge generations the user selected (Edge 40, 50 and 60 —
-  // no Pro/Fusion/Neo/Ultra variant may be listed without source support).
+  // Motorola Edge generations with sourced specs (Edge 40, 50, 60, 70 and
+  // the sourced 70 Fusion — no other Pro/Neo/Ultra variant is claimed).
   // The tracked models reuse
   // MODEL_SPECS so the windows never drift. The Edge 40 values follow
   // Motorola's published spec sheet (Dimensity 8020, 4400 mAh, 6.55" pOLED
@@ -71,8 +71,9 @@
   // telephoto lens, the Edge 60 ships without wireless charging); an entry
   // without a spec object is the honest "Sin dato confirmado" state the UI
   // renders. Shape: display {type,size_in,hz,resolution,nits}, battery {mah},
-  // charging {wired_w,wireless_w}, camera {main_mp,main_ois,tele,uw,selfie_mp},
-  // os {version,major_updates}, weight_g, source {label,url}. The Edge 60
+  // charging {wired_w,wireless_w} (+ source-confirmed battery_note),
+  // camera {main_mp,main_ois,tele,uw,selfie_mp},
+  // os {version,major_updates,note?}, weight_g, source {label,url}. The Edge 60
   // battery is the Global variant GSMArena lists at 5200 mAh (the source
   // also lists a 5500 mAh China/India variant, which is not catalogued).
   const SOURCED_HARDWARE_SPECS = {
@@ -181,6 +182,48 @@
       weight_g: 179,
       source: { label: 'GSMArena', url: 'https://www.gsmarena.com/motorola_edge_60-13779.php' },
     },
+    motorola_edge_70: {
+      chip: { name: 'Snapdragon 7 Gen 4', process_nm: 4, gpu: 'Adreno 722' },
+      display: { type: 'P-OLED', size_in: 6.7, hz: 120, resolution: '1220x2712', nits: 4500 },
+      battery: { mah: 4800 },
+      charging: { wired_w: 68, wireless_w: 15 },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: null,
+        uw: { mp: 50 },
+        selfie_mp: 50,
+      },
+      os: {
+        version: 'Android 16', major_updates: 3,
+        note: 'hasta 3 o 4 OS mayores según el mercado',
+      },
+      weight_g: 159,
+      source: { label: 'GSMArena', url: 'https://www.gsmarena.com/motorola_edge_70_5g-14216.php' },
+    },
+    motorola_edge_70_fusion: {
+      chip: {
+        name: 'Snapdragon 7s Gen 3', process_nm: 4, gpu: 'Adreno 810',
+        note: 'Snapdragon 7s Gen 4 en India',
+      },
+      display: { type: 'AMOLED', size_in: 6.78, hz: 144, resolution: '1272x2772', nits: 5200 },
+      battery: { mah: 5200 },
+      // GSMArena also lists a 7000 mAh India-only variant; it is not the
+      // catalog's 5200 mAh battery value.
+      battery_note: '7.000 mAh solo en India',
+      charging: { wired_w: 68, wireless_w: null },
+      camera: {
+        main_mp: 50, main_ois: true,
+        tele: null,
+        uw: { mp: 13 },
+        selfie_mp: 32,
+      },
+      os: { version: 'Android 16', major_updates: 3 },
+      weight_g: 177,
+      source: {
+        label: 'GSMArena',
+        url: 'https://www.gsmarena.com/motorola_edge_70_fusion_5g-14432.php',
+      },
+    },
   };
 
   // `tracked` marks the models whose best price the current page pipeline
@@ -234,6 +277,24 @@
       battery_mah: null,
       security_until: null,
       spec: SOURCED_HARDWARE_SPECS.motorola_edge_60,
+      tracked: false,
+    },
+    {
+      id: 'motorola_edge_70',
+      label: 'Motorola Edge 70',
+      chip_variants: [],
+      battery_mah: null,
+      security_until: null,
+      spec: SOURCED_HARDWARE_SPECS.motorola_edge_70,
+      tracked: false,
+    },
+    {
+      id: 'motorola_edge_70_fusion',
+      label: 'Motorola Edge 70 Fusion',
+      chip_variants: [],
+      battery_mah: null,
+      security_until: null,
+      spec: SOURCED_HARDWARE_SPECS.motorola_edge_70_fusion,
       tracked: false,
     },
   ];

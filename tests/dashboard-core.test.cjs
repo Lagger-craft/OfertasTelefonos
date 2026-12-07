@@ -268,19 +268,47 @@ const dailySnapshot = (overrides = {}) => ({
   ...overrides,
 });
 
-test('comparison catalog covers the base Motorola Edge 40, 50 and 60 only', () => {
+test('comparison catalog covers the sourced Motorola Edge generations', () => {
   const edgeIds = COMPARISON_CATALOG
     .map((entry) => entry.id)
     .filter((id) => id.startsWith('motorola_'));
-  assert.deepEqual(edgeIds, ['motorola_edge_40', 'motorola_edge_50', 'motorola_edge_60']);
+  assert.deepEqual(edgeIds, ['motorola_edge_40', 'motorola_edge_50',
+    'motorola_edge_60', 'motorola_edge_70', 'motorola_edge_70_fusion']);
   const labels = COMPARISON_CATALOG
     .filter((entry) => entry.id.startsWith('motorola_'))
     .map((entry) => entry.label).join(' | ');
-  // Variants (Pro/Fusion/Neo/Ultra) may not be catalogued without source data.
-  assert.doesNotMatch(labels, /Pro|Fusion|Neo|Ultra/i);
+  assert.match(labels, /Motorola Edge 70/);
+  assert.match(labels, /Motorola Edge 70 Fusion/);
+  // Only the sourced Fusion variant is listed; unsourced Pro/Neo/Ultra stay out.
+  assert.doesNotMatch(labels, /Pro|Neo|Ultra/i);
   // The default selection stays the Galaxy models: new entries never change it.
   assert.deepEqual(comparisonSelection(null), COMPARISON_DEFAULT);
   assert.deepEqual(comparisonSelection(['motorola_edge_60']), ['motorola_edge_60']);
+  assert.deepEqual(comparisonSelection(['motorola_edge_70_fusion']), ['motorola_edge_70_fusion']);
+});
+
+test('edge 70 and fusion are sourced, untracked catalog entries', () => {
+  for (const [id, label, url] of [
+    ['motorola_edge_70', 'Motorola Edge 70',
+      'https://www.gsmarena.com/motorola_edge_70_5g-14216.php'],
+    ['motorola_edge_70_fusion', 'Motorola Edge 70 Fusion',
+      'https://www.gsmarena.com/motorola_edge_70_fusion_5g-14432.php'],
+  ]) {
+    const entry = COMPARISON_CATALOG.find((model) => model.id === id);
+    assert.ok(entry, id);
+    assert.equal(entry.label, label, id);
+    assert.deepEqual(entry.chip_variants, [], `${id} chips`);
+    assert.equal(entry.battery_mah, null, `${id} battery`);
+    assert.equal(entry.security_until, null, `${id} security`);
+    assert.equal(entry.tracked, false, `${id} tracked`);
+    assert.equal(entry.spec.source.label, 'GSMArena', id);
+    assert.equal(entry.spec.source.url, url, id);
+  }
+  const edge70 = COMPARISON_CATALOG.find((model) => model.id === 'motorola_edge_70');
+  const fusion = COMPARISON_CATALOG.find((model) => model.id === 'motorola_edge_70_fusion');
+  // Both notes are GSMArena copy, not inferred values.
+  assert.equal(edge70.spec.os.note, 'hasta 3 o 4 OS mayores según el mercado');
+  assert.equal(fusion.spec.battery_note, '7.000 mAh solo en India');
 });
 
 test('edge 50 and 60 catalog entries carry no unverified spec or benchmark data', () => {
@@ -465,16 +493,23 @@ test('hybrid duel shell carries a semantic heading, labels and unique ids', () =
   const pickerLabel = picker[0].match(/aria-label="([^"]+)"/);
   assert.ok(pickerLabel && pickerLabel[1].trim().length > 5,
     'the duel picker needs a real accessible name');
-  assert.match(html, /id="duel-table-body"/);
-  assert.match(html, /<caption class="sr-only">/);
-  assert.match(html, /<th scope="col">BENCHMARK<\/th>/);
-  assert.match(html, /<th scope="col">PRECIO LOCAL<\/th>/);
+  const cards = html.match(/<[^>]*id="duel-cards"[^>]*>/);
+  assert.ok(cards, 'duel cards hook missing');
+  assert.match(cards[0], /role="group"/);
+  assert.match(cards[0], /aria-label="[^"]+"/);
+  assert.match(html, /id="duel-leader-summary"/);
+  assert.match(html, /Cargando el comparador del catálogo…/);
+  // The nine-column table (caption, header row and colspan loading row) is
+  // gone; the benchmark and price slots stay exactly where they were.
+  assert.doesNotMatch(html, /id="duel-table(?:-body)?"/);
+  assert.doesNotMatch(html, /class="duel-table/);
+  assert.doesNotMatch(html, /<th scope="col">BENCHMARK<\/th>/);
   // Every id on the page stays unique: the hybrid step must not collide with
   // the legacy dashboard's ids (script.js still renders those panels).
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'duplicate id on the page');
-  for (const fresh of ['duel-comparison', 'duel-picker', 'duel-table-body',
-    'duel-benchmark-slot', 'duel-price-slot']) {
+  for (const fresh of ['duel-comparison', 'duel-picker', 'duel-cards',
+    'duel-leader-summary', 'duel-benchmark-slot', 'duel-price-slot']) {
     assert.ok(ids.includes(fresh), `missing new hook: ${fresh}`);
   }
 });
@@ -669,6 +704,33 @@ const HARDWARE_SPEC_EXPECTATIONS = {
     os: { version: 'Android 15', major_updates: 3 },
     weight_g: 179,
   },
+  motorola_edge_70: {
+    url: 'https://www.gsmarena.com/motorola_edge_70_5g-14216.php',
+    display: { type: 'P-OLED', size_in: 6.7, hz: 120, resolution: '1220x2712', nits: 4500 },
+    battery: { mah: 4800 },
+    charging: { wired_w: 68, wireless_w: 15 },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: null, uw: { mp: 50 }, selfie_mp: 50,
+    },
+    chip: { name: 'Snapdragon 7 Gen 4', process_nm: 4, gpu: 'Adreno 722' },
+    os: { version: 'Android 16', major_updates: 3, note: 'hasta 3 o 4 OS mayores según el mercado' },
+    weight_g: 159,
+  },
+  motorola_edge_70_fusion: {
+    url: 'https://www.gsmarena.com/motorola_edge_70_fusion_5g-14432.php',
+    display: { type: 'AMOLED', size_in: 6.78, hz: 144, resolution: '1272x2772', nits: 5200 },
+    battery: { mah: 5200 },
+    battery_note: '7.000 mAh solo en India',
+    charging: { wired_w: 68, wireless_w: null },
+    camera: {
+      main_mp: 50, main_ois: true,
+      tele: null, uw: { mp: 13 }, selfie_mp: 32,
+    },
+    chip: { name: 'Snapdragon 7s Gen 3', process_nm: 4, gpu: 'Adreno 810', note: 'Snapdragon 7s Gen 4 en India' },
+    os: { version: 'Android 16', major_updates: 3 },
+    weight_g: 177,
+  },
 };
 
 test('every catalog entry carries its GSMArena-sourced hardware spec values', () => {
@@ -686,9 +748,12 @@ test('every catalog entry carries its GSMArena-sourced hardware spec values', ()
     assert.deepEqual(spec.display, expected.display, `display for ${id}`);
     assert.deepEqual(spec.chip, expected.chip, `chip for ${id}`);
     assert.deepEqual(spec.battery, expected.battery, `battery for ${id}`);
+    assert.equal(spec.battery_note ?? null, expected.battery_note ?? null,
+      `battery note for ${id}`);
     assert.deepEqual(spec.charging, expected.charging, `charging for ${id}`);
     assert.deepEqual(spec.camera, expected.camera, `camera for ${id}`);
     assert.deepEqual(spec.os, expected.os, `os for ${id}`);
+    assert.equal(spec.os.note ?? null, expected.os.note ?? null, `os note for ${id}`);
     assert.equal(spec.weight_g, expected.weight_g, `weight for ${id}`);
     // T11 adds data without moving the pre-existing fields or their behavior.
     assert.ok('chip_variants' in entry, id);
@@ -729,6 +794,21 @@ test('duel hardware cells render each sourced spec and name the empty state', ()
   assert.equal(edge60.battery.text, '5.200 mAh · 68 W cable · sin inalámbrica');
   assert.equal(edge60.camera.text, '50 MP OIS + 10 MP tele 3x OIS + 50 MP ultrawide · Frontal 50 MP');
   assert.equal(edge60.updates.text, '3 OS mayores · Android 15');
+  const edge70 = cellsOf('motorola_edge_70');
+  assert.equal(edge70.chip.text, 'Snapdragon 7 Gen 4 · 4 nm · Adreno 722');
+  assert.equal(edge70.display.text, '6,7″ · P-OLED · 120 Hz · 1220x2712 · 4.500 nits');
+  assert.equal(edge70.battery.text, '4.800 mAh · 68 W cable · 15 W inalámbrica');
+  assert.equal(edge70.camera.text, '50 MP OIS + 50 MP ultrawide · sin telefoto · Frontal 50 MP');
+  assert.equal(edge70.updates.text,
+    '3 OS mayores · Android 16 · hasta 3 o 4 OS mayores según el mercado');
+  const fusion = cellsOf('motorola_edge_70_fusion');
+  assert.equal(fusion.chip.text,
+    'Snapdragon 7s Gen 3 · 4 nm · Adreno 810 · Snapdragon 7s Gen 4 en India');
+  assert.equal(fusion.display.text, '6,78″ · AMOLED · 144 Hz · 1272x2772 · 5.200 nits');
+  assert.equal(fusion.battery.text,
+    '5.200 mAh · 68 W cable · sin inalámbrica · 7.000 mAh solo en India');
+  assert.equal(fusion.camera.text, '50 MP OIS + 13 MP ultrawide · sin telefoto · Frontal 32 MP');
+  assert.equal(fusion.updates.text, '3 OS mayores · Android 16');
   // A row without a sourced spec object renders the named empty state.
   const unknown = Object.fromEntries(buildDuelCells({
     id: 'motorola_edge_99',
@@ -813,28 +893,173 @@ test('no benchmark number reaches any duel cell while T2 stays blocked', () => {
   assert.doesNotMatch(EMPTY_SLOTS.benchmark, /\d/);
 });
 
-test('duel table headers match the rendered column labels and the column count', () => {
-  const { buildDuelRows, buildDuelCells, DUEL_COLUMN_LABELS, DUEL_COLUMN_COUNT } =
-    comparisonUI();
-  const html = pageHtml();
-  const start = html.indexOf('id="duel-table"');
-  const end = html.indexOf('</table>', start);
-  assert.ok(start >= 0 && end > start, 'duel table missing');
-  const table = html.slice(start, end);
-  const headers = [...table.matchAll(/<th scope="col">([^<]+)<\/th>/g)]
-    .map((match) => match[1]);
+test('card-label parity: the card areas match the accessible container copy', () => {
+  const { buildDuelRows, buildDuelCells, DUEL_COLUMN_LABELS,
+    DUEL_CARD_AREA_KEYS, DUEL_CARD_AREA_LABELS } = comparisonUI();
   const rows = buildDuelRows(null);
-  const labels = buildDuelCells(rows[0], rows).map((cell) => cell.label);
-  // Same column names on both sides (the header row is styled uppercase).
-  assert.deepEqual(headers.map((header) => header.toLowerCase()),
-    labels.map((label) => label.toLowerCase()));
-  assert.deepEqual(labels, DUEL_COLUMN_LABELS);
-  assert.equal(DUEL_COLUMN_COUNT, labels.length);
-  assert.equal(headers.length, DUEL_COLUMN_COUNT);
-  // The static loading row and the renderer span every column.
-  assert.match(table, /<td colspan="9">/);
-  assert.match(readProjectFile('comparison-ui.js'), /cell\.colSpan = DUEL_COLUMN_COUNT/);
-  assert.match(html, /<caption class="sr-only">[^<]*pantalla[^<]*c[áa]maras[^<]*<\/caption>/i);
+  const cells = buildDuelCells(rows[0], rows);
+  const labels = cells.filter((cell) => DUEL_CARD_AREA_KEYS.includes(cell.key))
+    .map((cell) => cell.label.toUpperCase());
+  assert.deepEqual(labels, DUEL_CARD_AREA_LABELS);
+  assert.deepEqual(labels, ['PANTALLA', 'BATERÍA Y CARGA', 'CÁMARAS',
+    'ACTUALIZACIONES', 'SEGURIDAD HASTA', 'BENCHMARK', 'PRECIO LOCAL']);
+  assert.deepEqual(DUEL_COLUMN_LABELS.slice(2).map((label) => label.toUpperCase()),
+    DUEL_CARD_AREA_LABELS);
+  const container = pageHtml().match(/<[^>]*id="duel-cards"[^>]*>/);
+  assert.ok(container, 'duel cards container missing');
+  for (const label of labels) {
+    assert.ok(container[0].toLowerCase().includes(label.toLowerCase()),
+      `card area not named in the container: ${label}`);
+  }
+  assert.doesNotMatch(readProjectFile('comparison-ui.js'), /colSpan/);
+});
+
+// --- T13: card rendering through the same public API ---------------------
+// A small DOM double records what the renderer creates, so the visible copy,
+// labels, states, badges and summary can be asserted exactly as rendered.
+const domNode = (tag) => ({
+  tag, children: [], className: '', textContent: '', hidden: false,
+  dataset: {}, type: '', value: '', checked: false,
+  append(...nodes) { this.children.push(...nodes); },
+  replaceChildren(...nodes) { this.children = [...nodes]; },
+  querySelectorAll() { return this.children.filter((node) => node.tag === 'input'); },
+  addEventListener() {},
+});
+const domText = (node) =>
+  [node.textContent || '', ...node.children.map(domText)].join(' ');
+const duelDoc = (selectedIds) => {
+  const picker = domNode('div');
+  picker.children = selectedIds.map((id) => Object.assign(domNode('input'), {
+    type: 'checkbox', value: id, checked: true,
+  }));
+  const cards = domNode('div');
+  const summary = domNode('p');
+  return {
+    picker, cards, summary,
+    getElementById: (id) => ({
+      'duel-picker': picker, 'duel-cards': cards, 'duel-leader-summary': summary,
+    }[id] || null),
+    createElement: domNode,
+  };
+};
+const cardAreas = (card) => card.children[1].children;
+const cardAreaValues = (card) => Object.fromEntries(
+  cardAreas(card).map((area) => [area.dataset.area, area.children[1]]));
+
+test('duel cards render one card per phone with labeled areas and honest states', () => {
+  const ui = comparisonUI();
+  const doc = duelDoc(['s23', 'motorola_edge_40']);
+  assert.equal(ui.renderDuelCards(doc), true);
+  assert.equal(doc.cards.children.length, 2);
+  const [galaxy, edge] = doc.cards.children;
+  assert.equal(galaxy.tag, 'article');
+  assert.equal(galaxy.dataset.model, 's23');
+  assert.equal(edge.dataset.model, 'motorola_edge_40');
+  assert.equal(galaxy.children[0].children[0].textContent, 'Galaxy S23');
+  assert.equal(galaxy.children[0].children[1].textContent,
+    'Snapdragon 8 Gen 2 · 4 nm · Adreno 740');
+  assert.equal(edge.children[0].children[0].textContent, 'Motorola Edge 40');
+  assert.equal(edge.children[0].children[1].textContent,
+    'Dimensity 8020 · 6 nm · Mali-G77 MC9');
+  for (const card of doc.cards.children) {
+    assert.equal(card.children[0].children.length, 2, 'the chip line carries no badge');
+    assert.deepEqual(cardAreas(card).map((area) => area.children[0].textContent),
+      ui.DUEL_CARD_AREA_LABELS);
+    assert.deepEqual(cardAreas(card).map((area) => area.dataset.area),
+      ui.DUEL_CARD_AREA_KEYS);
+  }
+  const galaxyAreas = cardAreaValues(galaxy);
+  const edgeAreas = cardAreaValues(edge);
+  assert.match(galaxyAreas.display.textContent, /1\.750 nits/);
+  assert.match(edgeAreas.display.textContent, /144 Hz/);
+  assert.match(edgeAreas.battery.textContent, /4\.400 mAh · 68 W cable · 15 W inalámbrica/);
+  assert.match(edgeAreas.camera.textContent, /sin telefoto/);
+  assert.equal(galaxyAreas.price.className, 'duel-cell duel-cell-pending');
+  assert.equal(galaxyAreas.price.textContent, 'Sin precio cargado en esta vista');
+  assert.equal(edgeAreas.security.textContent, 'Sin dato confirmado');
+  assert.equal(edgeAreas.benchmark.textContent, 'Sin dato confirmado');
+  assert.equal(edgeAreas.benchmark.className, 'duel-cell duel-cell-empty');
+  // The existing leader rules place the badge on exactly these area rows.
+  for (const [key, card] of [['battery', edge], ['display', edge],
+    ['display', galaxy], ['updates', galaxy]]) {
+    assert.equal(cardAreaValues(card)[key].children[0].textContent,
+      ui.LEADER_BADGE_TEXT, key);
+  }
+  for (const [key, card] of [['battery', galaxy], ['updates', edge],
+    ['camera', edge], ['camera', galaxy],
+    ['price', edge], ['benchmark', edge]]) {
+    assert.equal(cardAreaValues(card)[key].children.length, 0, `${key} has no badge`);
+  }
+  assert.doesNotMatch(domText(doc.cards), /antutu|geekbench|puntuaci/i);
+  // Two badge cells on each card: the summary counts badges, not raw areas
+  // (the Edge leads Hz + mAh + wired watts in only two displayed badges).
+  assert.equal(doc.summary.textContent, 'Empate en áreas');
+  assert.equal(doc.summary.hidden, false);
+});
+
+test('area leader summary counts badges only, ties and empty selections stay quiet', () => {
+  const ui = comparisonUI();
+  const leaderDoc = duelDoc(['s23', 's24_fe']);
+  ui.renderDuelCards(leaderDoc);
+  assert.equal(leaderDoc.summary.textContent, 'Lidera 3 áreas: Galaxy S24 FE');
+  assert.equal(leaderDoc.summary.hidden, false);
+  assert.equal(leaderDoc.summary.dataset.state, 'leader');
+  // S23 leads display nits, S23 FE leads battery mAh: one badge each, tie.
+  const tieDoc = duelDoc(['s23', 's23_fe']);
+  ui.renderDuelCards(tieDoc);
+  assert.equal(tieDoc.summary.textContent, 'Empate en áreas');
+  assert.equal(tieDoc.summary.hidden, false);
+  assert.equal(tieDoc.summary.dataset.state, 'tie');
+  const solo = duelDoc(['motorola_edge_70_fusion']);
+  ui.renderDuelCards(solo);
+  assert.equal(solo.cards.children.length, 1);
+  assert.equal(solo.summary.textContent, '');
+  assert.equal(solo.summary.hidden, true);
+  const emptyDoc = duelDoc([]);
+  ui.renderDuelCards(emptyDoc);
+  assert.equal(emptyDoc.cards.children.length, 1);
+  const empty = emptyDoc.cards.children[0];
+  assert.equal(empty.className, 'duel-cards-empty');
+  assert.equal(empty.dataset.state, 'empty');
+  assert.equal(empty.textContent, ui.EMPTY_SLOTS.no_selection);
+  assert.equal(emptyDoc.summary.textContent, '');
+  assert.equal(emptyDoc.summary.hidden, true);
+});
+
+test('source-confirmed notes reach the card rows verbatim', () => {
+  const ui = comparisonUI();
+  const doc = duelDoc(['motorola_edge_70', 'motorola_edge_70_fusion']);
+  ui.renderDuelCards(doc);
+  const byModel = Object.fromEntries(doc.cards.children.map((card) =>
+    [card.dataset.model, cardAreaValues(card)]));
+  assert.equal(byModel.motorola_edge_70.updates.textContent,
+    '3 OS mayores · Android 16 · hasta 3 o 4 OS mayores según el mercado');
+  assert.equal(byModel.motorola_edge_70_fusion.battery.textContent,
+    '5.200 mAh · 68 W cable · sin inalámbrica · 7.000 mAh solo en India');
+  assert.equal(doc.cards.children[1].children[0].children[1].textContent,
+    'Snapdragon 7s Gen 3 · 4 nm · Adreno 810 · Snapdragon 7s Gen 4 en India');
+});
+
+test('no benchmark number reaches the rendered duel cards', () => {
+  const ui = comparisonUI();
+  const doc = duelDoc(COMPARISON_CATALOG.map((entry) => entry.id));
+  try {
+    ui.renderDuelCards(doc, {
+      offers: [makeOffer('s23', 320000), makeOffer('motorola_edge_70', 299990)],
+      budget: { within_max: 340000, near_max: 370000 },
+    });
+    assert.equal(doc.cards.children.length, COMPARISON_CATALOG.length);
+    for (const card of doc.cards.children) {
+      const areas = cardAreaValues(card);
+      assert.equal(areas.benchmark.textContent, 'Sin dato confirmado', card.dataset.model);
+      assert.equal(areas.benchmark.children.length, 0, card.dataset.model);
+      assert.equal(areas.benchmark.className, 'duel-cell duel-cell-empty');
+    }
+    assert.doesNotMatch(domText(doc.cards), /antutu|geekbench|score|puntuaci/i);
+    assert.match(domText(doc.cards), /299\.990/);
+  } finally {
+    ui.setDuelPriceContext({ offers: [], budget: null });
+  }
 });
 
 // --- T7 (S4/S5/S6/S7/S12): the page module consumes the committed T6

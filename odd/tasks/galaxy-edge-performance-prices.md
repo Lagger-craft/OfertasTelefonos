@@ -899,3 +899,28 @@ lines are guidance, not a cap. This document authorizes no delivery.
     cameras by composition facts; processor never badges while T2 blocked).
   - The Vercel/backend question is answered in the conversation (proposal
     only, no migration authorized yet).
+- L48 (T12+T13 done at the implementation level, uncommitted; parent
+  committed as the next action): T12 adds `motorola_edge_70` (GSMArena
+  14216) and `motorola_edge_70_fusion` (GSMArena 14432) to
+  SOURCED_HARDWARE_SPECS and COMPARISON_CATALOG with verbatim sourced
+  values, source-confirmed nulls (no telephoto; no wireless charging on
+  the Fusion), the battery_note (7000 mAh India-only) and the OS note
+  (3-4 OS updates market-dependent on the Edge 70), tracked:false,
+  security_until:null. T13 replaces the 9-column duel table with one
+  card per selected phone (header: model + sourced chip line with
+  regional note; body: the seven labeled area rows reusing the existing
+  formatters/states) plus a `#duel-leader-summary` strip counting
+  rendered area badges ('Lidera N áreas: <modelo>', equal tops → 'Empate
+  en áreas', <2 phones → hidden); `#duel-picker` and `#duel-date` are
+  untouched and `#duel-benchmark-slot`/`#duel-price-slot` remain;
+  `#duel-table-body` became `#duel-cards`; dead duel-table CSS removed.
+  Writer TDD evidence: RED 63 tests/10 fail before implementation,
+  GREEN after; parent re-ran independently: node --test tests/*.test.cjs
+  **63 tests, 63 pass, 0 fail**, python3 **95 OK**, git diff --check
+  clean. Assertions updated: catalog test rejects only Pro/Neo/Ultra now
+  (Fusion is sourced), static duel test pins the card hooks, header
+  parity became card-label parity, and two fixtures corrected for the
+  area-row badge collapsing (tie fixture S23/S23 FE; a separate
+  S23/S24 FE fixture pins 'Lidera 3 áreas'). Risk: the duel render
+  contract and its pinned tests changed together, both suites green →
+  **Risk: none**. No publication made for this unit yet.

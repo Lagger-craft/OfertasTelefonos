@@ -295,7 +295,7 @@
     const source = pageState.source;
     const offers = selectLocalOffers(source.offers, pageState.budget);
     ui.setDuelPriceContext({ offers, budget: pageState.budget });
-    ui.renderDuelRows(doc);
+    ui.renderDuelCards(doc);
     renderDailyStatus(doc, pageState.daily);
     renderPriceSlot(doc, source, weeklyError());
     renderOffers(doc, { ...source, offers }, pageState.budget);

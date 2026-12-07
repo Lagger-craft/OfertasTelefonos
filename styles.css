@@ -100,11 +100,11 @@ h1 { max-width: 640px; margin-bottom: 24px; font-size: clamp(38px, 5.8vw, 72px);
 .panel-footnote span { color: var(--yellow); }
 .empty-row td { padding: 30px 18px; color: var(--muted); text-align: center; font-size: 12px; }
 
-/* T11 (S13): per-area leader badge inside the duel table cells. It marks the
-   phone holding the strictly higher value of a directly comparable hardware
-   number (battery mAh, charging W, display Hz/nits, major OS updates) among
-   the phones on screen; a tie renders no badge, and cameras/processors never
-   get one. */
+/* T11/T13 (S13): per-area leader badge inside the duel card area rows. It
+   marks the phone holding the strictly higher value of a directly comparable
+   hardware number (battery mAh, charging W, display Hz/nits, major OS
+   updates) among the phones on screen; a tie renders no badge, and
+   cameras/processors never get one. */
 .duel-leader-badge { display: inline-block; margin-left: 7px; padding: 3px 6px; border: 1px solid var(--mint); background: #a7f3d01a; color: var(--mint); font: 9px var(--mono); letter-spacing: .04em; line-height: 1.4; white-space: nowrap; vertical-align: middle; }
 
 .price-charts { margin-bottom: 100px; }

@@ -32,16 +32,19 @@
     no_selection: 'Elegí al menos un teléfono para ver el duelo.',
   };
 
-  // Columns rendered by the duel table: MODELO, PROCESADOR, PANTALLA,
-  // BATERÍA Y CARGA, CÁMARAS, ACTUALIZACIONES, SEGURIDAD HASTA, BENCHMARK and
-  // PRECIO LOCAL. The index.html header row and every data-label use the
-  // same column names, so the count below must stay in step with both.
+  // Areas rendered by the duel: the sourced chip is the card header, so the
+  // card bodies carry the seven remaining areas. Their uppercase labels are
+  // the same area names the #duel-cards container names for screen readers.
   const LEADER_BADGE_TEXT = 'líder en área';
-  const DUEL_COLUMN_COUNT = 9;
   const DUEL_COLUMN_LABELS = [
     'Modelo', 'Procesador', 'Pantalla', 'Batería y carga', 'Cámaras',
     'Actualizaciones', 'Seguridad hasta', 'Benchmark', 'Precio local',
   ];
+  const DUEL_CARD_AREA_KEYS = [
+    'display', 'battery', 'camera', 'updates', 'security', 'benchmark', 'price',
+  ];
+  const DUEL_CARD_AREA_LABELS = DUEL_COLUMN_LABELS.slice(2)
+    .map((label) => label.toUpperCase());
 
   function buildPickerEntries(selectedIds) {
     const selected = new Set(core.comparisonSelection(selectedIds));
@@ -116,6 +119,11 @@
         ? ` · ${charging.wireless_w} W inalámbrica`
         : ' · sin inalámbrica';
     }
+    // A source-confirmed regional note is carried verbatim, never rounded
+    // into the main battery figure.
+    if (typeof spec.battery_note === 'string' && spec.battery_note) {
+      text += ` · ${spec.battery_note}`;
+    }
     return text;
   }
 
@@ -151,6 +159,7 @@
     if (!os || !Number.isFinite(os.major_updates)) return null;
     let text = `${os.major_updates} OS mayores`;
     if (typeof os.version === 'string' && os.version) text += ` · ${os.version}`;
+    if (typeof os.note === 'string' && os.note) text += ` · ${os.note}`;
     return text;
   }
 
@@ -308,46 +317,89 @@
       .map((input) => input.value);
   }
 
-  function renderDuelRows(doc, priceContext) {
+  // Summary strip: count only the badges the renderer actually put on the
+  // cards. A single phone has nobody to compare with; matching top counts
+  // are a tie, so neither is claimed as the leader.
+  function duelAreaSummary(cards) {
+    const counts = new Map();
+    for (const { row, cells } of cards) {
+      counts.set(row.id, cells.filter((cell) =>
+        DUEL_CARD_AREA_KEYS.includes(cell.key) && cell.leader).length);
+    }
+    if (counts.size < 2) return '';
+    const top = Math.max(...counts.values());
+    const leaders = [...counts.entries()].filter(([, count]) => count === top);
+    if (leaders.length !== 1) return 'Empate en áreas';
+    const winner = cards.find(({ row }) => row.id === leaders[0][0]);
+    return `Lidera ${top} áreas: ${winner.row.label}`;
+  }
+
+  // T13: one card per selected phone instead of the nine-column table. The
+  // value formatters, states and badges are the same ones buildDuelCells
+  // always produced; only the DOM shape changes (header + labeled areas).
+  function renderDuelCards(doc, priceContext) {
     if (priceContext !== undefined) setDuelPriceContext(priceContext);
-    const tbody = doc.getElementById('duel-table-body');
-    if (!tbody) return false;
+    const host = doc.getElementById('duel-cards');
+    if (!host) return false;
     const picker = doc.getElementById('duel-picker');
     const rows = buildDuelRows(picker ? selectedIdsFrom(picker) : null,
       duelPrice.offers, duelPrice.budget);
-    tbody.replaceChildren();
-    if (!rows.length) {
-      const row = doc.createElement('tr');
-      row.className = 'duel-empty-row';
-      const cell = doc.createElement('td');
-      cell.colSpan = DUEL_COLUMN_COUNT;
-      cell.textContent = EMPTY_SLOTS.no_selection;
-      row.append(cell);
-      tbody.append(row);
+    const cards = rows.map((row) => ({ row, cells: buildDuelCells(row, rows) }));
+    const summary = doc.getElementById('duel-leader-summary');
+    if (summary) {
+      const text = duelAreaSummary(cards);
+      summary.textContent = text;
+      summary.hidden = !text;
+      summary.dataset.state = !text ? 'empty'
+        : text === 'Empate en áreas' ? 'tie' : 'leader';
+    }
+    host.replaceChildren();
+    if (!cards.length) {
+      const empty = doc.createElement('p');
+      empty.className = 'duel-cards-empty';
+      empty.dataset.state = 'empty';
+      empty.textContent = EMPTY_SLOTS.no_selection;
+      host.append(empty);
       return true;
     }
-    for (const row of rows) {
-      const tr = doc.createElement('tr');
-      for (const cell of buildDuelCells(row, rows)) {
-        const td = doc.createElement('td');
-        td.dataset.label = cell.label;
-        const span = doc.createElement('span');
-        span.className = cell.key === 'model'
-          ? 'duel-model'
-          : `duel-cell duel-cell-${cell.state}`;
-        span.textContent = cell.text;
+    for (const { row, cells } of cards) {
+      const card = doc.createElement('article');
+      card.className = 'duel-card';
+      card.dataset.model = row.id;
+      const header = doc.createElement('header');
+      header.className = 'duel-card-header';
+      const model = doc.createElement('h3');
+      model.className = 'duel-card-model';
+      model.textContent = row.label;
+      const chip = doc.createElement('p');
+      chip.className = 'duel-card-chip';
+      chip.textContent = cells.find((cell) => cell.key === 'chip').text;
+      header.append(model, chip);
+      const areas = doc.createElement('dl');
+      areas.className = 'duel-card-areas';
+      for (const cell of cells) {
+        if (!DUEL_CARD_AREA_KEYS.includes(cell.key)) continue;
+        const area = doc.createElement('div');
+        area.className = 'duel-card-area';
+        area.dataset.area = cell.key;
+        const label = doc.createElement('dt');
+        label.textContent = cell.label.toUpperCase();
+        const value = doc.createElement('dd');
+        value.className = `duel-cell duel-cell-${cell.state}`;
+        value.textContent = cell.text;
         if (cell.leader) {
           // Small badge: this phone holds the strictly higher value of this
           // hardware area among the phones on screen (ties show no badge).
           const badge = doc.createElement('span');
           badge.className = 'duel-leader-badge';
           badge.textContent = LEADER_BADGE_TEXT;
-          span.append(badge);
+          value.append(badge);
         }
-        td.append(span);
-        tr.append(td);
+        area.append(label, value);
+        areas.append(area);
       }
-      tbody.append(tr);
+      card.append(header, areas);
+      host.append(card);
     }
     return true;
   }
@@ -364,14 +416,14 @@
       input.value = entry.id;
       input.checked = entry.checked;
       // Native checkbox: touch, mouse and keyboard all reach the same
-      // control; toggling only re-renders the duel rows below (no fetch).
-      input.addEventListener('change', () => renderDuelRows(doc));
+      // control; toggling only re-renders the duel cards below (no fetch).
+      input.addEventListener('change', () => renderDuelCards(doc));
       const text = doc.createElement('span');
       text.textContent = entry.label;
       label.append(input, text);
       picker.append(label);
     }
-    return renderDuelRows(doc);
+    return renderDuelCards(doc);
   }
 
   // Mounts the new shell only; returns false outside the browser or when the
@@ -392,8 +444,9 @@
     UNTRACKED_PRICE,
     EMPTY_SLOTS,
     LEADER_BADGE_TEXT,
-    DUEL_COLUMN_COUNT,
     DUEL_COLUMN_LABELS,
+    DUEL_CARD_AREA_KEYS,
+    DUEL_CARD_AREA_LABELS,
     DUEL_AREAS,
     duelLeaders,
     setDuelPriceContext,
@@ -401,7 +454,7 @@
     buildPickerEntries,
     buildDuelRows,
     buildDuelCells,
-    renderDuelRows,
+    renderDuelCards,
     renderDuelPicker,
     mountDuelShell,
   };
