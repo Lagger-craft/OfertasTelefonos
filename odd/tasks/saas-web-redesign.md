@@ -40,6 +40,15 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   fuertes y débiles de cada uno, con hechos respaldados por fuentes oficiales
   (sin inventar capacidades ni cifras).
 
+- **S9** — «falta corregir los links de los bootones ya que algunos quedan en
+  pantalla en negro»: todos los enlaces y botones de ambas páginas deben verse
+  sobre el fondo oscuro (contraste visible; ningún texto negro sobre negro).
+- **S10** — «estaria bueno que se viera el precio que se consiguen al dia de
+  hoy y se vayan actualizando de todos los telefonos que muestra la web»: la web
+  muestra el precio vigente de TODOS los modelos del catálogo (no solo los cuatro
+  del Samsung del strip) y los datos se refrescan solos en la página mientras
+  exista una captura más nueva, con la fecha a la vista y sin inventar precios.
+
 ## Tasks
 
 - **T1** · S1,S2,S4 · inline · (commit: 500a018) — Reescribir `styles.css` con la
@@ -71,6 +80,12 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
 - **T10** · S8 · (commit: 3306b2d) — Sección DeX vs Smart Connect en
   `comparacion.html` (fortalezas/debilidades de cada uno, fuentes oficiales
   enlazadas) + test estructural y suites.
+
+- **T12** · S9 · (commit: d07520e, causa raíz de caché: c111c2a) — Auditoría de contraste de enlaces y
+  botones en ambas páginas + corrección de los que quedan en negro.
+- **T13** · S10 · (commit: d07520e) — Tablero de precios de todos los
+  modelos del catálogo en `index.html` con helper en `dashboard-core.js`,
+  refresco automático de datos y sus tests.
 
 ## Log
 
@@ -119,3 +134,19 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   y test estructural nuevo. RED 1 → GREEN `node --test` 65/65,
   `python3 -m unittest` 95/95; check visual (nav "DeX vs Smart Connect",
   listas ＋/− y pie con fuentes). Commit `3306b2d`.
+- **L9** — Nueva petición del usuario, verbatim: «falta corregir los links de
+  los bootones ya que algunos quedan en pantalla en negro. Tambien estaria
+  bueno que se viera el precio que se consiguen al dia de hoy y se vayan
+  actualizando de todos los telefonos que muestra la web.» → specs S9/S10 y
+  tareas T12/T13.
+- **L10** — Evidencia T12/T13: auditoría de contraste por `getComputedStyle`
+  en ambas páginas → todos los `a`/`button` con texto claro; el usuario ubicó
+  el problema en los botones fantasma del hero (fondo transparente) →
+  `.button-ghost` ahora `background: var(--panel)` + borde `#43435f` + hover
+  cian. Tablero `#precios-hoy` con 9 filas (ej. "Galaxy S23 FE $299.990
+  DENTRO DEL TOPE"), helper `priceBoardRows` (precio null honesto si no hay
+  oferta), fetch del snapshot diario del día con fallback semanal, auto-refresh
+  cada 10 min + visibility 5 min. Causa raíz descubierta en vivo: el navegador
+  servía `script.js` viejo por heuristic caching → servidor local con
+  `Cache-Control: no-cache` (c111c2a). RED 7 → GREEN `node --test` 72/72,
+  `python3 -m unittest` 95/95. Commits `c111c2a` + `d07520e`.
