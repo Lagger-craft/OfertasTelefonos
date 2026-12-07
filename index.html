@@ -10,8 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="comparison.css">
   <script src="dashboard-core.js" defer></script>
   <script src="comparison-data.js" defer></script>
+  <script src="comparison-ui.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -192,6 +194,47 @@
         <p><a class="source-link" href="https://www.gsmarena.com/samsung_galaxy_s23_fe-review-2636p4.php" target="_blank" rel="noopener noreferrer">Pruebas de rendimiento ↗</a><span class="source-separator">·</span><a class="source-link" href="https://www.gsmarena.com/samsung_galaxy_s23_fe-review-2636p3.php" target="_blank" rel="noopener noreferrer">Prueba de batería ↗</a></p>
         <p class="battery-caveat"><strong>En un reacondicionado, manda también la batería real.</strong> La salud, el desgaste y un posible reemplazo pueden pesar más que la diferencia entre procesadores. Si no informan el estado de batería, preguntá antes de comprar.</p>
       </div>
+    </section>
+
+    <!-- T5 (S10/S12): new comparison shell, staged alongside the untouched
+         legacy dashboard; T6 wires real local prices/live offers in here,
+         and T7 retires the superseded panels above. -->
+    <section class="section-wrap duel-shell" id="duel-comparison" aria-labelledby="duel-comparison-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">NUEVO / DUELO ENTRE FAMILIAS</p><h2 id="duel-comparison-title">Duelo cara a cara<span class="heading-dot">.</span></h2></div>
+        <p>La nueva sección de comparación convive con el panel histórico mientras se completa: sólo afirma lo que el catálogo puede respaldar hoy.</p>
+      </div>
+      <p class="duel-lede">Marca los teléfonos del catálogo para armar el duelo Galaxy S <strong>contra</strong> Motorola Edge. Los precios de la captura semanal y las ofertas en vivo se conectan a esta sección en una próxima etapa; mientras tanto, cada celda vacía dice por qué no hay dato.</p>
+      <div class="duel-picker" id="duel-picker" role="group" aria-label="Elegí los teléfonos del duelo"></div>
+      <div class="table-scroll duel-table-wrap">
+        <table class="duel-table" id="duel-table">
+          <caption class="sr-only">Comparación lado a lado de los teléfonos seleccionados: procesador, batería, ventana de seguridad, benchmark y precio local</caption>
+          <thead>
+            <tr>
+              <th scope="col">MODELO</th>
+              <th scope="col">PROCESADOR</th>
+              <th scope="col">BATERÍA</th>
+              <th scope="col">SEGURIDAD HASTA</th>
+              <th scope="col">BENCHMARK</th>
+              <th scope="col">PRECIO LOCAL</th>
+            </tr>
+          </thead>
+          <tbody id="duel-table-body">
+            <tr class="duel-empty-row" data-state="loading"><td colspan="6">Cargando el comparador del catálogo…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="duel-slots">
+        <div class="duel-slot" id="duel-benchmark-slot" data-state="empty">
+          <h3>Rendimiento con cita</h3>
+          <p class="duel-slot-state">Sin benchmarks verificados todavía: ninguna fuente fue confirmada para los modelos del catálogo.</p>
+        </div>
+        <div class="duel-slot" id="duel-price-slot" data-state="empty">
+          <h3>Precio local</h3>
+          <p class="duel-slot-state">Sin precio cargado en esta vista: los precios recolectados llegan al conectar esta sección con la captura semanal del repositorio.</p>
+        </div>
+      </div>
+      <p class="panel-footnote"><span aria-hidden="true">※</span> Cada celda vacía explica su motivo en lugar de rellenarse con un valor inventado; el panel histórico de arriba sigue funcionando igual mientras tanto.</p>
     </section>
 
     <section class="fanout section-wrap" id="mas-ofertas" aria-labelledby="fanout-title">

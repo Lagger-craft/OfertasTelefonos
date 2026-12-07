@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   priceBand,
   latestSnapshot,
@@ -437,4 +439,124 @@ test('comparisonSelection filters to the catalog, keeps catalog order, falls bac
   assert.deepEqual(comparisonSelection(undefined), COMPARISON_DEFAULT);
   assert.deepEqual(comparisonSelection([]), []);
   assert.deepEqual(comparisonSelection(['s23', 's23']), ['s23']);
+});
+
+// --- T5 (S10/S12): hybrid comparison shell alongside the legacy dashboard --
+// Staged plan (L29/L30): the new duel shell lands next to the untouched legacy
+// dashboard, so these tests pin both halves — the new section's structure and
+// honest empty states, and the legacy anchors/collector ids that must survive
+// this interim commit. Markup/styles are read from disk and the new module
+// is required lazily, so a missing artifact fails only its own test.
+const readProjectFile = (name) =>
+  fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const pageHtml = () => readProjectFile('index.html');
+const comparisonStyles = () => readProjectFile('comparison.css');
+const comparisonUI = () => require('../comparison-ui.js');
+
+test('hybrid duel shell carries a semantic heading, labels and unique ids', () => {
+  const html = pageHtml();
+  assert.match(html, /<section[^>]*id="duel-comparison"/);
+  assert.match(html, /aria-labelledby="duel-comparison-title"/);
+  assert.match(html, /<h2 id="duel-comparison-title">/);
+  const picker = html.match(/<[^>]*id="duel-picker"[^>]*>/);
+  assert.ok(picker, 'duel picker hook missing');
+  assert.match(picker[0], /role="group"/);
+  const pickerLabel = picker[0].match(/aria-label="([^"]+)"/);
+  assert.ok(pickerLabel && pickerLabel[1].trim().length > 5,
+    'the duel picker needs a real accessible name');
+  assert.match(html, /id="duel-table-body"/);
+  assert.match(html, /<caption class="sr-only">/);
+  assert.match(html, /<th scope="col">BENCHMARK<\/th>/);
+  assert.match(html, /<th scope="col">PRECIO LOCAL<\/th>/);
+  // Every id on the page stays unique: the hybrid step must not collide with
+  // the legacy dashboard's ids (script.js still renders those panels).
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate id on the page');
+  for (const fresh of ['duel-comparison', 'duel-picker', 'duel-table-body',
+    'duel-benchmark-slot', 'duel-price-slot']) {
+    assert.ok(ids.includes(fresh), `missing new hook: ${fresh}`);
+  }
+});
+
+test('duel shell ships truthful empty benchmark and price slots, no invented numbers', () => {
+  const html = pageHtml();
+  const start = html.indexOf('id="duel-comparison"');
+  const end = html.indexOf('</section>', start);
+  const section = html.slice(start, end);
+  assert.ok(start >= 0 && end > start, 'duel section must be a closed <section>');
+  for (const id of ['duel-benchmark-slot', 'duel-price-slot']) {
+    const tag = section.match(new RegExp(`<[^>]*id="${id}"[^>]*>`));
+    assert.ok(tag, `missing slot ${id}`);
+    assert.match(tag[0], /data-state="empty"/, `${id} must start empty`);
+    const message = section.match(new RegExp(`id="${id}"[\\s\\S]*?<p[^>]*>([^<]+)</p>`));
+    assert.ok(message && message[1].trim().length > 10, `${id} needs a labeled message`);
+    assert.doesNotMatch(message[1], /\d/, `${id} message must not quote figures`);
+  }
+  // Structural section only: no currency figure may appear anywhere in it.
+  assert.doesNotMatch(section, /\$\s?\d/);
+  assert.match(section, /Sin precio cargado en esta vista/);
+});
+
+test('legacy dashboard anchors, charts and collector ids survive the hybrid step', () => {
+  const html = pageHtml();
+  const legacyIds = [
+    'inicio', 'ofertas', 'historial', 'procesadores', 'guia', 'mas-ofertas',
+    'run-search', 'run-search-status', 'comparison-picker', 'model-comparison',
+    'model-comparison-body', 'offers-fe', 'offers-s23', 'offers-s23-plus',
+    'offers-s24-fe', 'trend-chart', 'histogram-chart', 'price-update-status',
+    'tab-fe', 'panel-fe', 'pages-note', 'price-advice',
+  ];
+  for (const id of legacyIds) {
+    assert.ok(html.includes(`id="${id}"`), `legacy id missing: ${id}`);
+  }
+  assert.match(html, /role="tablist"/);
+  assert.match(html, /href="#ofertas"/);
+  assert.match(html, /data\/price-history\.json/);
+  assert.match(html, /no ofrece búsqueda en vivo/);
+  // The new assets are added, the legacy stylesheet/script links stay.
+  assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
+  assert.match(html, /<script src="script\.js" defer><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="comparison\.css">/);
+  assert.match(html, /<script src="comparison-ui\.js" defer><\/script>/);
+});
+
+test('comparison-ui builds honest duel cells from the T4 comparison API', () => {
+  const { buildDuelRows, buildDuelCells, buildPickerEntries, EMPTY_SLOTS } = comparisonUI();
+  const entries = buildPickerEntries(null);
+  assert.equal(entries.length, COMPARISON_CATALOG.length);
+  assert.deepEqual(entries.filter((entry) => entry.checked).map((entry) => entry.id),
+    COMPARISON_DEFAULT);
+  const rows = buildDuelRows(['motorola_edge_50', 's23']);
+  assert.deepEqual(rows.map((row) => row.id), ['s23', 'motorola_edge_50']);
+  const cellsOf = (row) => Object.fromEntries(
+    buildDuelCells(row).map((cell) => [cell.key, cell]));
+  const edge = cellsOf(rows[1]);
+  assert.equal(edge.chip.text, 'Sin dato');
+  assert.equal(edge.battery.text, 'Sin dato');
+  assert.equal(edge.security.text, 'Sin dato confirmado');
+  assert.equal(edge.benchmark.text, 'Sin dato confirmado');
+  assert.doesNotMatch(JSON.stringify(Object.values(edge)), /\b\d{3,}\b/,
+    'Edge 50 cells must not carry invented figures');
+  const s23 = cellsOf(rows[0]);
+  assert.match(s23.chip.text, /Snapdragon 8 Gen 2/);
+  assert.match(s23.battery.text, /3\.900\s*mAh/);
+  // T5 renders no price yet: the column states its pending slot honestly.
+  assert.equal(s23.price.text, 'Sin precio cargado en esta vista');
+  assert.equal(s23.benchmark.text, 'Sin dato confirmado');
+  assert.ok(EMPTY_SLOTS.price.length > 10);
+  assert.doesNotMatch(EMPTY_SLOTS.benchmark, /\d/);
+});
+
+test('duel shell mounts only in a browser and its stylesheet stays scoped', () => {
+  const { mountDuelShell } = comparisonUI();
+  assert.equal(mountDuelShell(undefined), false);
+  assert.equal(mountDuelShell({}), false);
+  const css = comparisonStyles();
+  assert.match(css, /\.duel-shell\b/);
+  // Cleanup of the legacy panels belongs to T7: this stylesheet must not
+  // redefine or remove any legacy dashboard rule.
+  for (const legacy of ['.hero {', '.tabs {', '.deal-panel {', '.price-strip {',
+    '.processors {', '.fan-grid {', '.chart-grid {', '.recommendation {']) {
+    assert.ok(!css.includes(legacy), `legacy selector touched: ${legacy}`);
+  }
 });
