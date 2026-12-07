@@ -883,3 +883,19 @@ lines are guidance, not a cap. This document authorizes no delivery.
   changed (two pre-existing duel-cell assertions updated with sourced
   values); the suite pins the new contract, so **Risk: none**. No
   publication has been made for this unit yet.
+- L47 (new user request, T12/T13 opened; backend question deferred to the
+  parent's reply): the user said verbatim "Puedes agregar el motorla edge 70,
+  ademas de la varante fusion. Por cierto puedes cambiar la seccion de duelo
+  acara, en mostrar los datos con cards e indicar que modelo es mejor que
+  uno o que otro. por cierto se puede llegar a trasladar en vercel u otro
+  servicio que me permita subir la web de manera gratis y que cuente con un
+  backend para que sea mas llamativo y sea interactivo."
+  - T12: add Motorola Edge 70 and Edge 70 Fusion to the comparison catalog
+    with GSMArena-sourced specs (S2/S3 unchanged). If a model or spec has no
+    published source, it stays "Sin dato confirmado" — nothing invented.
+  - T13: redesign the duel section's data view as cards (replacing the 9-
+    column table) with a per-area better-model indicator based only on the
+    already-established leader rules (strictly higher comparable number;
+    cameras by composition facts; processor never badges while T2 blocked).
+  - The Vercel/backend question is answered in the conversation (proposal
+    only, no migration authorized yet).
