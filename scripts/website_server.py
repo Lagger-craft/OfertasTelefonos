@@ -53,6 +53,13 @@ def run_search(collector_script: str = str(COLLECTOR_SCRIPT), timeout: int = DEF
 
 
 class WebsiteHandler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Always revalidate: without this the browser's heuristic freshness
+        # (10% of Last-Modified age) serves stale script.js/styles.css after
+        # an edit, and the page silently runs the old code.
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def do_POST(self):  # noqa: N802 (stdlib naming)
         global _search_lock
         if self.path != "/api/run-search":
