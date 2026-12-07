@@ -442,6 +442,33 @@
       .reduce((best, offer) => !best || offer.price < best.price ? offer : best, null);
   }
 
+  // Single canonical store-link allowlist. comparison-page.js delegates here
+  // for its offer rows and the price board uses the same validator, so a host
+  // can never be broadened in one shell and forgotten in the other. `source`
+  // is the collector host recorded on the offer; offers without one are
+  // checked against the URL's own host through the same table.
+  function safeOfferUrl(source, url) {
+    if (typeof url !== 'string') return null;
+    try {
+      const target = new URL(url);
+      const sourceHost = new URL(source).hostname.toLowerCase();
+      const allowed = sourceHost === 'reusecl.myshopify.com'
+        ? ['reusecl.myshopify.com', 'reuse.cl', 'www.reuse.cl']
+        : sourceHost === 'bogedaoportunidades.myshopify.com'
+          ? ['bogedaoportunidades.myshopify.com', 'bodegaoportunidades.cl', 'www.bodegaoportunidades.cl']
+          : sourceHost === 'dlphone.cl'
+            ? ['dlphone.cl', 'www.dlphone.cl', 'd8f7f8-76.myshopify.com']
+            : sourceHost === 'comprala.cl'
+              ? ['comprala.cl', 'www.comprala.cl', 'comprala-cl.myshopify.com']
+              : [sourceHost];
+      if (target.protocol !== 'https:' || !allowed.includes(target.hostname.toLowerCase()) ||
+          target.username || target.password || target.port) return null;
+      return target.href;
+    } catch {
+      return null;
+    }
+  }
+
   // T13 (S10): one honest row per catalog model, in catalog order. Prices are
   // the cheapest real offer for that id; an absent, unavailable or malformed
   // offer leaves the price and band null instead of claiming a free phone.
@@ -465,12 +492,18 @@
           !Array.isArray(offer) && offer.model === entry.id)
         .map((offer) => ({ ...offer, model: 's23' }));
       const best = cheapestOffer(candidates, 's23', everyPrice);
-      if (!best) return { id: entry.id, label: entry.label, price: null, band: null };
+      if (!best) {
+        return { id: entry.id, label: entry.label, price: null, band: null, url: null };
+      }
       const classified = priceBand(best.price, caps.within_max, caps.near_max);
       const band = classified === 'within_budget' ? 'within'
         : classified === 'near_budget' ? 'near'
           : classified === 'excluded' ? 'over' : null;
-      return { id: entry.id, label: entry.label, price: best.price, band };
+      return {
+        id: entry.id, label: entry.label, price: best.price, band,
+        // The link belongs to the very offer that supplied best.price.
+        url: safeOfferUrl(best.source || best.url, best.url),
+      };
     });
   }
 
@@ -548,6 +581,7 @@
     processorFor,
     compareModelPrices,
     priceBoardRows,
+    safeOfferUrl,
     formatCLP,
     budgetFor,
     MODEL_UPDATE_SUPPORT,

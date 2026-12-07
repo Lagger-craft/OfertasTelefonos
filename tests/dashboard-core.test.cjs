@@ -1378,7 +1378,8 @@ test('price board renders one row per catalog entry with catalog labels and orde
   assert.deepEqual(rows.map((row) => row.id), COMPARISON_CATALOG.map((entry) => entry.id));
   assert.deepEqual(rows.map((row) => row.label), COMPARISON_CATALOG.map((entry) => entry.label));
   for (const row of rows) {
-    assert.deepEqual(Object.keys(row).sort(), ['band', 'id', 'label', 'price']);
+    assert.deepEqual(Object.keys(row).sort(), ['band', 'id', 'label', 'price', 'url']);
+    assert.equal(row.url, null, row.id);
   }
 });
 
@@ -1487,4 +1488,74 @@ test('script source pins the daily snapshot path and the automatic refresh', () 
   assert.match(script, /band-within/);
   assert.match(script, /band-near/);
   assert.match(script, /band-over/);
+  // Board links are guarded per row: no row.url means no anchor at all.
+  assert.match(script, /noopener/);
+  assert.match(script, /row\.url/);
+});
+
+// --- Price board store links (T13 follow-up): each row links to the store
+// page of the exact offer behind its price, using the canonical validator.
+test('price board links the exact offer behind each price to its store page', () => {
+  const rows = priceBoardRows([
+    makeOffer('s23', 320000, {
+      source: 'https://dlphone.cl',
+      url: 'https://dlphone.cl/products/samsung-galaxy-s23-caro',
+    }),
+    makeOffer('s23', 309990, {
+      source: 'https://reusecl.myshopify.com',
+      url: 'https://reuse.cl/products/samsung-galaxy-s23?variant=1',
+    }),
+    makeOffer('motorola_edge_50', 279990, {
+      source: 'https://comprala.cl',
+      url: 'https://comprala-cl.myshopify.com/products/motorola-edge-50',
+    }),
+  ]);
+  const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
+  assert.equal(byId.s23.price, 309990);
+  assert.equal(byId.s23.url, 'https://reuse.cl/products/samsung-galaxy-s23?variant=1');
+  assert.equal(byId.motorola_edge_50.price, 279990);
+  assert.equal(byId.motorola_edge_50.url,
+    'https://comprala-cl.myshopify.com/products/motorola-edge-50');
+  // Neither the other offer for the same model nor another model's link leaks.
+  assert.doesNotMatch(byId.s23.url, /dlphone\.cl/);
+  assert.doesNotMatch(byId.motorola_edge_50.url, /samsung/);
+  // A row with no valid offer keeps both its price and its link empty.
+  assert.equal(byId.s24_fe.price, null);
+  assert.equal(byId.s24_fe.url, null);
+});
+
+test('price board rejects unsafe offer URLs without dropping the real price', () => {
+  const cases = [
+    ['foreign host', 'https://dlphone.cl', 'https://evil.example/products/a'],
+    ['javascript', 'https://dlphone.cl', 'javascript:alert(1)'],
+    ['http', 'https://dlphone.cl', 'http://dlphone.cl/products/a'],
+    ['credentials', 'https://dlphone.cl', 'https://user:pass@dlphone.cl/products/a'],
+    ['port', 'https://dlphone.cl', 'https://dlphone.cl:8443/products/a'],
+    ['missing URL', 'https://dlphone.cl', undefined],
+  ];
+  for (const [name, source, url] of cases) {
+    const row = priceBoardRows([makeOffer('s23', 305000, { source, url })])
+      .find((item) => item.id === 's23');
+    assert.equal(row.url, null, name);
+    assert.equal(row.price, 305000, name);
+  }
+});
+
+test('offer URL validation lives once in the core and the page delegates to it', () => {
+  const { safeOfferUrl } = require('../dashboard-core.js');
+  const page = comparisonPage();
+  const pageSource = readProjectFile('comparison-page.js');
+  assert.match(readProjectFile('dashboard-core.js'), /function safeOfferUrl/);
+  assert.doesNotMatch(pageSource, /myshopify/, 'host table must exist only in the core');
+  for (const [source, url] of [
+    ['https://reusecl.myshopify.com', 'https://www.reuse.cl/search?q=x'],
+    ['https://bogedaoportunidades.myshopify.com', 'https://bodegaoportunidades.cl/collections/samsung'],
+    ['https://dlphone.cl', 'https://d8f7f8-76.myshopify.com/products/a'],
+    ['https://comprala.cl', 'https://comprala-cl.myshopify.com/products/a'],
+    ['https://dlphone.cl', 'https://evil.example/products/a'],
+    ['https://dlphone.cl', 'http://dlphone.cl/products/a'],
+  ]) {
+    assert.equal(page.safeOfferUrl({ source, url }), safeOfferUrl(source, url),
+      `${source} -> ${url}`);
+  }
 });

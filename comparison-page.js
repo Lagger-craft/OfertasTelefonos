@@ -5,7 +5,7 @@
   // every weekly/daily path, load and validation step comes from the
   // committed T6 adapter (S23ComparisonPriceData), so this module keeps
   // only the presentation layer — status copy, offer rows and the single
-  // safeOfferUrl/sourceLabel allowlist the legacy script.js consumes.
+  // sourceLabel display names and a safeOfferUrl delegate to the core.
   const isNode = typeof module === 'object' && module.exports;
   const core = isNode ? require('./dashboard-core.js') : root && root.S23PriceCore;
   const ui = isNode ? require('./comparison-ui.js') : root && root.S23ComparisonUI;
@@ -34,9 +34,9 @@
   }
 
   // --- shared offer helpers (single allowlist, S5/S9) ----------------------
-  // One host allowlist for both shells: the legacy table and the duel
-  // shell render links through this exact function, so no host can be
-  // broadened in one place and forgotten in the other.
+  // The allowlist itself lives in dashboard-core.js; both shells delegate
+  // to it, so no host can be broadened in one place and forgotten in the
+  // other. sourceLabel only names the store for display.
   function sourceLabel(source) {
     try {
       const host = new URL(source).hostname.toLowerCase();
@@ -50,26 +50,13 @@
     }
   }
 
-  function safeOfferUrl(offer) {
-    if (!offer || typeof offer.url !== 'string') return null;
-    try {
-      const target = new URL(offer.url);
-      const sourceHost = new URL(offer.source).hostname.toLowerCase();
-      const allowed = sourceHost === 'reusecl.myshopify.com'
-        ? ['reusecl.myshopify.com', 'reuse.cl', 'www.reuse.cl']
-        : sourceHost === 'bogedaoportunidades.myshopify.com'
-          ? ['bogedaoportunidades.myshopify.com', 'bodegaoportunidades.cl', 'www.bodegaoportunidades.cl']
-          : sourceHost === 'dlphone.cl'
-            ? ['dlphone.cl', 'www.dlphone.cl', 'd8f7f8-76.myshopify.com']
-            : sourceHost === 'comprala.cl'
-              ? ['comprala.cl', 'www.comprala.cl', 'comprala-cl.myshopify.com']
-              : [sourceHost];
-      if (target.protocol !== 'https:' || !allowed.includes(target.hostname.toLowerCase()) ||
-          target.username || target.password || target.port) return null;
-      return target.href;
-    } catch {
-      return null;
+  function safeOfferUrl(source, url) {
+    // Existing callers pass the whole offer object; the canonical validator
+    // takes the source and the URL separately.
+    if (source && typeof source === 'object') {
+      return core.safeOfferUrl(source.source, source.url);
     }
+    return core.safeOfferUrl(source, url);
   }
 
   // --- presentation offer selection (catalog/band policy) ------------------

@@ -41,9 +41,14 @@ function renderPriceBoard(rows, note) {
   const board = byId('price-board');
   if (!board) return false;
   const items = (Array.isArray(rows) ? rows : []).map((row) => {
-    const item = document.createElement('article');
+    const item = document.createElement(row.url ? 'a' : 'article');
     item.className = 'board-item';
     item.dataset.model = row.id;
+    if (row.url) {
+      item.href = row.url;
+      item.target = '_blank';
+      item.rel = 'noopener noreferrer';
+    }
     const label = document.createElement('span');
     label.className = 'board-model';
     label.textContent = row.label;
@@ -57,6 +62,13 @@ function renderPriceBoard(rows, note) {
       pill.className = `band-pill ${BOARD_BAND_CLASSES[row.band]}`;
       pill.textContent = BOARD_BAND_LABELS[row.band];
       item.append(pill);
+    }
+    if (row.url) {
+      const go = document.createElement('span');
+      go.className = 'board-go';
+      go.setAttribute('aria-hidden', 'true');
+      go.textContent = '↗';
+      item.append(go);
     }
     return item;
   });
