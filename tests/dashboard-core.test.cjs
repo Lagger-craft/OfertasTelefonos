@@ -913,8 +913,8 @@ test('card-label parity: the card areas match the accessible container copy', ()
   const labels = cells.filter((cell) => DUEL_CARD_AREA_KEYS.includes(cell.key))
     .map((cell) => cell.label.toUpperCase());
   assert.deepEqual(labels, DUEL_CARD_AREA_LABELS);
-  assert.deepEqual(labels, ['PANTALLA', 'BATERÍA Y CARGA', 'CÁMARAS',
-    'ACTUALIZACIONES', 'SEGURIDAD HASTA', 'BENCHMARK', 'PRECIO LOCAL']);
+  assert.deepEqual(labels, ['PROCESADOR', 'PANTALLA', 'BATERÍA Y CARGA',
+    'CÁMARAS', 'ACTUALIZACIONES', 'SEGURIDAD HASTA', 'BENCHMARK', 'PRECIO LOCAL']);
   assert.deepEqual(DUEL_COLUMN_LABELS.slice(2).map((label) => label.toUpperCase()),
     DUEL_CARD_AREA_LABELS);
   const container = duelHtml().match(/<[^>]*id="duel-cards"[^>]*>/);
@@ -924,6 +924,17 @@ test('card-label parity: the card areas match the accessible container copy', ()
       `card area not named in the container: ${label}`);
   }
   assert.doesNotMatch(readProjectFile('comparison-ui.js'), /colSpan/);
+});
+
+test('all devices show their processor in the duel chip cell', () => {
+  const { buildDuelRows, buildDuelCells } = comparisonUI();
+  const rows = buildDuelRows(COMPARISON_CATALOG.map((entry) => entry.id));
+  for (const entry of COMPARISON_CATALOG) {
+    const row = rows.find((item) => item.id === entry.id);
+    const chip = buildDuelCells(row, rows).find((cell) => cell.key === 'chip');
+    assert.equal(chip.state, 'ok', entry.id);
+    assert.ok(chip.text.includes(entry.spec.chip.name), entry.id);
+  }
 });
 
 // --- T13: card rendering through the same public API ---------------------
@@ -1005,7 +1016,8 @@ test('duel cards render one card per phone with labeled areas and honest states'
   assert.doesNotMatch(domText(doc.cards), /antutu|geekbench|puntuaci/i);
   // Two badge cells on each card: the summary counts badges, not raw areas
   // (the Edge leads Hz + mAh + wired watts in only two displayed badges).
-  assert.equal(doc.summary.textContent, 'Empate en áreas');
+  assert.equal(doc.summary.textContent,
+    'Empate: Galaxy S23, Motorola Edge 40 lideran 2 de 3 áreas');
   assert.equal(doc.summary.hidden, false);
 });
 
@@ -1013,13 +1025,15 @@ test('area leader summary counts badges only, ties and empty selections stay qui
   const ui = comparisonUI();
   const leaderDoc = duelDoc(['s23', 's24_fe']);
   ui.renderDuelCards(leaderDoc);
-  assert.equal(leaderDoc.summary.textContent, 'Lidera 3 áreas: Galaxy S24 FE');
+  assert.equal(leaderDoc.summary.textContent,
+    'Mejor de los comparados: Galaxy S24 FE · lidera 3 de 3 áreas');
   assert.equal(leaderDoc.summary.hidden, false);
   assert.equal(leaderDoc.summary.dataset.state, 'leader');
   // S23 leads display nits, S23 FE leads battery mAh: one badge each, tie.
   const tieDoc = duelDoc(['s23', 's23_fe']);
   ui.renderDuelCards(tieDoc);
-  assert.equal(tieDoc.summary.textContent, 'Empate en áreas');
+  assert.equal(tieDoc.summary.textContent,
+    'Empate: Galaxy S23 FE, Galaxy S23 lideran 1 de 3 áreas');
   assert.equal(tieDoc.summary.hidden, false);
   assert.equal(tieDoc.summary.dataset.state, 'tie');
   const solo = duelDoc(['motorola_edge_70_fusion']);

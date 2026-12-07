@@ -245,14 +245,17 @@ catalog or in any cell while T2 stays blocked.
 | `motorola_edge_70` | https://www.gsmarena.com/motorola_edge_70_5g-14216.php |
 | `motorola_edge_70_fusion` | https://www.gsmarena.com/motorola_edge_70_fusion_5g-14432.php |
 
-Each card has a header (model label + sourced chip line) and seven labeled
-area rows: `PANTALLA` (size, panel type, refresh rate, resolution, peak
-nits), `BATERÍA Y CARGA` (mAh plus wired and wireless watts), `CÁMARAS` (rear
-composition with OIS/telephoto/ultrawide presence, plus the front camera),
-`ACTUALIZACIONES` (`N OS mayores` plus the Android version), `SEGURIDAD HASTA`,
-`BENCHMARK` and `PRECIO LOCAL`. The `#duel-cards` container names the same
-areas in its accessible label; its initial loading message becomes "Elegí al
-menos un teléfono para ver el duelo." when the selection is empty. An area
+Each card has a header (model label + sourced chip line) and eight labeled
+area rows: `PROCESADOR` (name, process, GPU and any source-confirmed note —
+the same chip stays in the header line), `PANTALLA` (size, panel type, refresh
+rate, resolution, peak nits), `BATERÍA Y CARGA` (mAh plus wired and wireless
+watts), `CÁMARAS` (rear composition with OIS/telephoto/ultrawide presence,
+plus the front camera), `ACTUALIZACIONES` (`N OS mayores` plus the Android
+version), `SEGURIDAD HASTA`, `BENCHMARK` and `PRECIO LOCAL`. Every catalog
+model shows a sourced processor value here, never "Sin dato confirmado".
+The `#duel-cards` container names the same areas in its accessible label; its
+initial loading message becomes "Elegí al menos un teléfono para ver el
+duelo." when the selection is empty. An area
 without a sourced spec renders "Sin dato confirmado"; inside a sourced spec
 `null` means the source confirms the absence — the Edge 40 and the Edge 70
 pair list "sin telefoto", the Edge 60 and Edge 70 Fusion "sin inalámbrica" —
@@ -263,11 +266,15 @@ mAh, charging watts, display Hz or nits, major OS updates — the strictly
 higher value carries the small `.duel-leader-badge` ("líder en área") from
 `styles.css`. A tie at the top, a missing value or a single selected phone
 renders no badge at all; camera composition never gets a winner (it is shown
-as facts) and the chip line declares none either while T2 is blocked. With 2+
-phones, the `#duel-leader-summary` strip above the cards reports "Lidera N
-áreas: <modelo>" for the card with the most area badges (ties report
-"Empate en áreas"; one phone shows nothing). Its count is the badges actually
-rendered, so two numeric wins inside one area row count as one badge.
+as facts) and the processor declares none either while T2 is blocked. With 2+
+phones, the `#duel-leader-summary` strip above the cards decides the best of
+the compared devices: "Mejor de los comparados: <modelo> · lidera N de M
+áreas" for the unique top card, or "Empate: <modelo>, <modelo> lideran N de
+M áreas" when several cards tie at the top (one phone shows nothing). N is
+the badges actually rendered, so two numeric wins inside one area row count
+as one badge; M is the number of distinct badge-bearing areas (`PANTALLA`,
+`BATERÍA Y CARGA` and `ACTUALIZACIONES`), derived from the same area rules.
+`PROCESADOR` is shown on every card but never competes for a badge.
 
 ## GitHub Pages
 
@@ -333,7 +340,7 @@ spec values and source URLs of every catalog entry, the per-area leader
 badges (a tie or a single selection gets none, cameras and processors never
 get one), the duel area values with their "Sin dato confirmado" empty state
 and the card-label parity; plus T13: one card per selected phone, its labeled
-area rows, badge placement, the "Lidera N áreas"/"Empate en áreas" summary,
+area rows, badge placement, the "Mejor de los comparados"/"Empate:" summary,
 empty and loading states, and no benchmark number anywhere in the rendered
 cards. All automated tests use
 fixtures and make no network calls.

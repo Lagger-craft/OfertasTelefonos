@@ -32,16 +32,18 @@
     no_selection: 'Elegí al menos un teléfono para ver el duelo.',
   };
 
-  // Areas rendered by the duel: the sourced chip is the card header, so the
-  // card bodies carry the seven remaining areas. Their uppercase labels are
-  // the same area names the #duel-cards container names for screen readers.
+  // Areas rendered by the duel: the sourced chip is both the small card-header
+  // line and a full card area, so every compared phone shows its processor.
+  // Their uppercase labels are the same area names the #duel-cards container
+  // names for screen readers. Column 1 names the header chip; column 2 starts
+  // the labeled card areas (PROCESADOR included).
   const LEADER_BADGE_TEXT = 'líder en área';
   const DUEL_COLUMN_LABELS = [
-    'Modelo', 'Procesador', 'Pantalla', 'Batería y carga', 'Cámaras',
+    'Modelo', 'Procesador', 'Procesador', 'Pantalla', 'Batería y carga', 'Cámaras',
     'Actualizaciones', 'Seguridad hasta', 'Benchmark', 'Precio local',
   ];
   const DUEL_CARD_AREA_KEYS = [
-    'display', 'battery', 'camera', 'updates', 'security', 'benchmark', 'price',
+    'chip', 'display', 'battery', 'camera', 'updates', 'security', 'benchmark', 'price',
   ];
   const DUEL_CARD_AREA_LABELS = DUEL_COLUMN_LABELS.slice(2)
     .map((label) => label.toUpperCase());
@@ -319,7 +321,9 @@
 
   // Summary strip: count only the badges the renderer actually put on the
   // cards. A single phone has nobody to compare with; matching top counts
-  // are a tie, so neither is claimed as the leader.
+  // are a tie, so neither is claimed as the leader. The denominator is the
+  // number of distinct card areas that can carry a badge, derived from the
+  // same DUEL_AREAS the renderer uses (processor and camera never compete).
   function duelAreaSummary(cards) {
     const counts = new Map();
     for (const { row, cells } of cards) {
@@ -327,11 +331,17 @@
         DUEL_CARD_AREA_KEYS.includes(cell.key) && cell.leader).length);
     }
     if (counts.size < 2) return '';
+    const total = new Set(DUEL_AREAS
+      .map((area) => area.cell)
+      .filter((key) => DUEL_CARD_AREA_KEYS.includes(key))).size;
     const top = Math.max(...counts.values());
     const leaders = [...counts.entries()].filter(([, count]) => count === top);
-    if (leaders.length !== 1) return 'Empate en áreas';
-    const winner = cards.find(({ row }) => row.id === leaders[0][0]);
-    return `Lidera ${top} áreas: ${winner.row.label}`;
+    const labelFor = (id) => cards.find(({ row }) => row.id === id).row.label;
+    if (leaders.length !== 1) {
+      const labels = leaders.map(([id]) => labelFor(id)).join(', ');
+      return `Empate: ${labels} lideran ${top} de ${total} áreas`;
+    }
+    return `Mejor de los comparados: ${labelFor(leaders[0][0])} · lidera ${top} de ${total} áreas`;
   }
 
   // T13: one card per selected phone instead of the nine-column table. The
@@ -351,7 +361,7 @@
       summary.textContent = text;
       summary.hidden = !text;
       summary.dataset.state = !text ? 'empty'
-        : text === 'Empate en áreas' ? 'tie' : 'leader';
+        : text.startsWith('Empate:') ? 'tie' : 'leader';
     }
     host.replaceChildren();
     if (!cards.length) {
