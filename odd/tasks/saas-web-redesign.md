@@ -33,17 +33,17 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
 - **T2** · S1 · inline · (commit: 500a018) — Reestilizar `comparison.css` al tema
   oscuro: conservar `.duel-shell` y no tocar los selectores legacy vetados por
   `tests/dashboard-core.test.cjs`.
-- **T3** · S2,S4,S5 · inline · (commit: slice 2, este commit) — Rediseñar `index.html` enfocado
+- **T3** · S2,S4,S5 · inline · (commit: edac12f) — Rediseñar `index.html` enfocado
   en precios: conservar los ids preservados y el texto exigido por los tests, los
   ocho enlaces vivos, y apuntar la comparación a la subpágina.
-- **T4** · S3 · inline · (commit: slice 2, este commit) — Crear `comparacion.html` con el shell
+- **T4** · S3 · inline · (commit: edac12f) — Crear `comparacion.html` con el shell
   del duelo completo (mismo marcado exigido por los tests) y sus scripts, servido
   desde la raíz por `scripts/website_server.py`.
-- **T5** · S3,S4 · inline · (commit: slice 2, este commit) — Actualizar las aserciones
+- **T5** · S3,S4 · inline · (commit: edac12f) — Actualizar las aserciones
   estructurales de `tests/dashboard-core.test.cjs` (y el picker de
   `tests/test_update_prices.py`) para leer la subpágina con la misma rigurosidad
   (mismos ids, roles, textos y orden de scripts).
-- **T6** · S1-S5 · inline · (commit: slice 2, este commit) — Correr las suites node y python,
+- **T6** · S1-S5 · inline · (commit: edac12f) — Correr las suites node y python,
   servir localmente y verificar visualmente ambas páginas.
 
 ## Log
@@ -67,7 +67,7 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   slice 1 = `500a018` (`styles.css` + `comparison.css`, reescritura completa de
   hojas de estilo, 944 líneas, verde con el HTML/tests previos); slice 2 =
   `index.html` + `comparacion.html` + tests + este documento — atómico porque
-  los tests leen `comparacion.html`. Evidencia T6: `node --test tests/` 63/63 y
+  los tests leen `comparacion.html` —, hash `edac12f`. Evidencia T6: `node --test tests/` 63/63 y
   `python3 -m unittest discover -s tests` 95/95 en verde, más check visual en el
   servidor local (hero, franja $340.000, gráficos con datos, duelo con 4 tarjetas
   y 4 ofertas con enlace a tienda).
