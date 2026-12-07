@@ -34,6 +34,12 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   dispositivos comparados, derivado solo de las áreas que el catálogo respalda
   (sin benchmarks inventados) y con empate honesto cuando corresponda.
 
+- **S8** — «Se puede agrear la comparativa entre samsung dex y smart connect,
+  ya que quiero saber los puntos fuertes y debiles de cada uno»: la subpágina
+  incluye una comparativa Samsung DeX vs Motorola Smart Connect con puntos
+  fuertes y débiles de cada uno, con hechos respaldados por fuentes oficiales
+  (sin inventar capacidades ni cifras).
+
 ## Tasks
 
 - **T1** · S1,S2,S4 · inline · (commit: 500a018) — Reescribir `styles.css` con la
@@ -61,6 +67,10 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
 - **T8** · S7 · (commit: 023241c) — Agregar el veredicto "mejor de los
   comparados" al duelo (ganador global por áreas respaldadas, empate honesto)
   con sus tests.
+
+- **T10** · S8 · (commit: 3306b2d) — Sección DeX vs Smart Connect en
+  `comparacion.html` (fortalezas/debilidades de cada uno, fuentes oficiales
+  enlazadas) + test estructural y suites.
 
 ## Log
 
@@ -99,3 +109,13 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   de cobertura de chip para todo el catálogo. RED 3 → GREEN `node --test`
   64/64, `python3 -m unittest` 95/95; check visual en vivo (fila PROCESADOR
   primera + veredicto visible, `data-state=leader`). Commit `023241c`.
+- **L7** — Nueva petición del usuario, verbatim: «Se puede agrear la
+  comparativa entre samsung dex y smart connect, ya que quiero saber los puntos
+  fuertes y debiles de cada uno.» → spec S8 y tarea T10.
+- **L8** — Evidencia T10: sección `#convergencia` en `comparacion.html` con dos
+  tarjetas (DeX / Smart Connect), listas de puntos fuertes y débiles basadas en
+  documentación oficial (6 fuentes Samsung/Motorola/Lenovo enlazadas con
+  `rel="noopener noreferrer"`), estilos `feature-list` aditivos en `styles.css`
+  y test estructural nuevo. RED 1 → GREEN `node --test` 65/65,
+  `python3 -m unittest` 95/95; check visual (nav "DeX vs Smart Connect",
+  listas ＋/− y pie con fuentes). Commit `3306b2d`.
