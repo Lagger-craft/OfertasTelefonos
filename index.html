@@ -14,6 +14,8 @@
   <script src="dashboard-core.js" defer></script>
   <script src="comparison-data.js" defer></script>
   <script src="comparison-ui.js" defer></script>
+  <script src="comparison-price-data.js" defer></script>
+  <script src="comparison-page.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -196,16 +198,22 @@
       </div>
     </section>
 
-    <!-- T5 (S10/S12): new comparison shell, staged alongside the untouched
-         legacy dashboard; T6 wires real local prices/live offers in here,
-         and T7 retires the superseded panels above. -->
+    <!-- T5/T7 (S10/S12): new comparison shell staged alongside the untouched
+         legacy dashboard. T7 wires the T6 adapter's weekly/daily prices, the
+         user-selected day reference and the retained live retailer offers
+         into here; T9 retires the superseded panels above. -->
     <section class="section-wrap duel-shell" id="duel-comparison" aria-labelledby="duel-comparison-title">
       <div class="section-heading">
         <div><p class="eyebrow">NUEVO / DUELO ENTRE FAMILIAS</p><h2 id="duel-comparison-title">Duelo cara a cara<span class="heading-dot">.</span></h2></div>
         <p>La nueva sección de comparación convive con el panel histórico mientras se completa: sólo afirma lo que el catálogo puede respaldar hoy.</p>
       </div>
-      <p class="duel-lede">Marca los teléfonos del catálogo para armar el duelo Galaxy S <strong>contra</strong> Motorola Edge. Los precios de la captura semanal y las ofertas en vivo se conectan a esta sección en una próxima etapa; mientras tanto, cada celda vacía dice por qué no hay dato.</p>
+      <p class="duel-lede">Marca los teléfonos del catálogo para armar el duelo Galaxy S <strong>contra</strong> Motorola Edge. Elegí un día para consultar su snapshot diario publicado en el repositorio; si ese archivo todavía no existe, la sección muestra los precios de la captura semanal y sus ofertas en vivo con enlace permitido a la tienda. Cada celda vacía dice por qué no hay dato.</p>
       <div class="duel-picker" id="duel-picker" role="group" aria-label="Elegí los teléfonos del duelo"></div>
+      <div class="duel-date-row">
+        <label for="duel-date">Fecha del snapshot diario</label>
+        <input type="date" id="duel-date" aria-describedby="duel-date-status">
+        <p class="duel-slot-state" id="duel-date-status" aria-live="polite">Elegí un día para leer su snapshot publicado en data/daily-snapshots/AAAA-MM-DD.json; si ese archivo todavía no existe, la sección usa la captura semanal.</p>
+      </div>
       <div class="table-scroll duel-table-wrap">
         <table class="duel-table" id="duel-table">
           <caption class="sr-only">Comparación lado a lado de los teléfonos seleccionados: procesador, batería, ventana de seguridad, benchmark y precio local</caption>
@@ -232,6 +240,16 @@
         <div class="duel-slot" id="duel-price-slot" data-state="empty">
           <h3>Precio local</h3>
           <p class="duel-slot-state">Sin precio cargado en esta vista: los precios recolectados llegan al conectar esta sección con la captura semanal del repositorio.</p>
+        </div>
+      </div>
+      <div class="duel-offers" id="duel-offers">
+        <p class="duel-slot-state" id="duel-offers-state" aria-live="polite">Conectando con la captura semanal del repositorio…</p>
+        <div class="table-scroll">
+          <table class="deal-table" id="duel-offers-table">
+            <caption class="sr-only">Ofertas locales retenidas de la fuente de precios en pantalla, con enlace permitido a la tienda</caption>
+            <thead><tr><th scope="col">TIENDA / OFERTA</th><th scope="col">PRECIO</th><th scope="col"><span class="sr-only">Enlace</span></th></tr></thead>
+            <tbody id="duel-offers-body"><tr class="empty-row"><td colspan="3">Conectando con la captura semanal del repositorio…</td></tr></tbody>
+          </table>
         </div>
       </div>
       <p class="panel-footnote"><span aria-hidden="true">※</span> Cada celda vacía explica su motivo en lugar de rellenarse con un valor inventado; el panel histórico de arriba sigue funcionando igual mientras tanto.</p>

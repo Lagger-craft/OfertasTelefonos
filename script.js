@@ -46,36 +46,15 @@ function setText(id, value) {
   if (node) node.textContent = value;
 }
 
-function sourceLabel(source) {
-  const host = new URL(source).hostname.toLowerCase();
-  if (host.includes('reuse')) return 'Reuse Chile';
-  if (host.includes('bodegaoportunidades')) return 'Bodega Oportunidades';
-  if (host.includes('dlphone')) return 'DL Phone';
-  if (host.includes('comprala')) return 'Comprala';
-  return host;
-}
-
-function safeOfferUrl(offer) {
-  if (!offer || typeof offer.url !== 'string') return null;
-  try {
-    const target = new URL(offer.url);
-    const sourceHost = new URL(offer.source).hostname.toLowerCase();
-    const allowed = sourceHost === 'reusecl.myshopify.com'
-      ? ['reusecl.myshopify.com', 'reuse.cl', 'www.reuse.cl']
-      : sourceHost === 'bogedaoportunidades.myshopify.com'
-        ? ['bogedaoportunidades.myshopify.com', 'bodegaoportunidades.cl', 'www.bodegaoportunidades.cl']
-        : sourceHost === 'dlphone.cl'
-          ? ['dlphone.cl', 'www.dlphone.cl', 'd8f7f8-76.myshopify.com']
-          : sourceHost === 'comprala.cl'
-            ? ['comprala.cl', 'www.comprala.cl', 'comprala-cl.myshopify.com']
-            : [sourceHost];
-    if (target.protocol !== 'https:' || !allowed.includes(target.hostname.toLowerCase()) ||
-        target.username || target.password || target.port) return null;
-    return target.href;
-  } catch {
-    return null;
-  }
-}
+// T6: the offer label/link helpers live in comparison-page.js (loaded
+// before this script), so the legacy table and the new duel shell share one
+// host allowlist. If that module is unavailable, labels fall back to the
+// plain host and links stay disabled rather than exposing an unvetted URL.
+const comparisonPage = globalThis.S23ComparisonPage || {};
+const sourceLabel = comparisonPage.sourceLabel || ((source) => {
+  try { return new URL(source).hostname.toLowerCase(); } catch { return String(source || ''); }
+});
+const safeOfferUrl = comparisonPage.safeOfferUrl || (() => null);
 
 function offerModelLabel(model) {
   if (model === 's23_fe') return 'Galaxy S23 FE';

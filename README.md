@@ -205,10 +205,11 @@ Samsung models plus exactly the base **Motorola Edge 40**, **Edge 50** and
 Tracked models are checked by
 
 default and their "best current price" comes from the latest snapshot. The
-base Edge generations are now searched by the collector, but the comparison
+base Edge generations are now searched by the collector, but this legacy
 table still shows the spec-only price cell "Sin seguimiento de precios en el
-snapshot" for the three Edge rows until the page wires collected Edge
-offers into that table; their security window reads "Sin dato confirmado"
+snapshot" for the three Edge rows; the new duel section below renders
+collected Edge offers as soon as a capture contains them inside the budget
+bands. Their security window reads "Sin dato confirmado"
 (Motorola publishes no dated security pledge for these units) and the Edge 50
 and Edge 60 chips/battery read "Sin dato" because no spec sheet source has
 been verified yet. Selections are pure client-side state: no extra network
@@ -236,14 +237,24 @@ changes what you publish), and the collector itself never runs Actions,
 never makes an automatic remote commit, and needs no API key — automation
 stays on this machine.
 
+GitHub Pages cannot enumerate a static directory, so the comparison shell
+adds no manifest/index file: its date input defaults to the visitor's local
+day and fetches the selected day's file directly as
+`data/daily-snapshots/YYYY-MM-DD.json`. The page only reads those files —
+writing a day's snapshot stays a local collector action.
+
 ## Tests
 
 Run from the `S23Precios` directory:
 
 ```bash
 python3 -m unittest discover -s tests -v
-node --test tests/dashboard-core.test.cjs
+node --test tests/*.test.cjs
 ```
+
+`node --test tests/dashboard-core.test.cjs` runs the dashboard suite on its
+own; the `tests/*.test.cjs` glob above runs every Node suite, including
+`tests/comparison-price-data.test.cjs` (the T6 price-source adapter).
 
 Python tests cover S1/S2: refurbished classification, exact budget boundaries,
 UCP request parsing and variant normalization, Shopify `products.json`
@@ -258,7 +269,12 @@ offers, price histogram, trend series, processor labeling, and model price
 comparisons, plus T4 (S3/S6/S7): the base Edge 40/50/60 catalog entries with
 no unverified spec, benchmark records accepted only with source labels (no
 fabricated score ever becomes evidence), and the daily snapshot reader's
-valid/absent/malformed results. All automated tests use fixtures and make no
+valid/absent/malformed results, plus T6 (S4/S5/S6/S7): the duel shell's
+weekly-default price source, the local-day date input and its direct
+snapshot path, the daily file's ok/absent/invalid/error states with the
+collection timestamp, the single `safeOfferUrl` allowlist alongside the
+eight retained live search URLs, and benchmark cells that stay no-source
+while local prices are wired. All automated tests use fixtures and make no
 network calls.
 
 ## Data format
@@ -329,3 +345,45 @@ page:
   selected catalog id (catalog order): the spec fields, the honest
   `best_price` from the provided local offers that fit the buyer's bands
   (`null` when there is none) and the `benchmark` state above.
+
+### Comparison page wiring (`comparison-page.js`)
+
+`comparison-page.js` is the T7 module that renders local prices, the daily
+reference and the retained live retailer offers into the `#duel-comparison`
+shell (it loads after `comparison-price-data.js` and before `script.js`).
+Every weekly/daily path, load and validation step comes from the committed
+T6 adapter `comparison-price-data.js` (global `S23ComparisonPriceData`),
+which owns:
+
+- the local-day default (`localDayString`) and the direct
+  `data/daily-snapshots/YYYY-MM-DD.json` mapping (`dailySnapshotPath`) —
+  no manifest file (Pages cannot list the directory), so the visitor
+  selects the published day and an invalid date never produces a guessed
+  path;
+- `loadWeekly()` / `loadDailySnapshot(date[, fetchImpl])` with their honest
+  states — `ok`, `absent` (HTTP 404, no file published for that day),
+  `invalid` (the T4 `readDailySnapshot` reader refused the content) and
+  `error` (network/server failure) — and the validated snapshot with its
+  `collected_at` timestamp;
+- `resolvePriceSource(weeklyResult, dailyResult)`, which keeps the weekly
+  capture as the default local-price source unless the daily snapshot
+  validated end to end; every other daily state falls back to the weekly
+  offers, and an unreadable history becomes an empty state instead of a
+  price. The daily file stays an immutable repository reference: the page
+  only reads it.
+
+The page module adds the presentation layer on top: the date-control
+status copy (`dailyStatusText`, `priceSlotText`, `offersStateText`) that
+names the source on screen and the selected day's collection timestamp,
+the catalog/band offer selection (`selectLocalOffers`), and the offer rows
+themselves. It also keeps:
+
+- `safeOfferUrl(offer)` / `sourceLabel(source)` are the single copy of the
+  existing retailer allowlist, shared by the duel shell and the legacy table
+  (`script.js` consumes `globalThis.S23ComparisonPage`): https only, the
+  target host must belong to the offer's source host, no credentials or
+  port, and a rejected URL renders as "Enlace no disponible" — never as a
+  raw link. The eight live search URLs in the fan-out section are unchanged.
+- Benchmark cells keep T4's no-source state (`Sin dato confirmado`) for
+  every catalog model while T2 stays blocked: wiring local prices never
+  produces a benchmark number without a verified source.

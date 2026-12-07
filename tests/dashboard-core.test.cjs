@@ -11,6 +11,7 @@ const {
   processorFor,
   compareModelPrices,
   budgetFor,
+  formatCLP,
   MODEL_UPDATE_SUPPORT,
   MODEL_SPECS,
   updateMonthsLeft,
@@ -559,4 +560,244 @@ test('duel shell mounts only in a browser and its stylesheet stays scoped', () =
     '.processors {', '.fan-grid {', '.chart-grid {', '.recommendation {']) {
     assert.ok(!css.includes(legacy), `legacy selector touched: ${legacy}`);
   }
+});
+
+// --- T7 (S4/S5/S6/S7/S12): the page module consumes the committed T6
+// adapter and renders weekly/daily/link states into the hybrid duel shell.
+// Both modules are required lazily like the T4/T5 ones, so a missing
+// artifact fails only its own tests instead of masking the whole suite.
+const comparisonPage = () => require('../comparison-page.js');
+const comparisonAdapter = () => require('../comparison-price-data.js');
+
+test('T7 page module delegates price loading to the committed T6 adapter', () => {
+  const pageSource = readProjectFile('comparison-page.js');
+  // One implementation: the page requires the adapter in Node and reads the
+  // browser global after it loads in index.html.
+  assert.match(pageSource, /require\('\.\/comparison-price-data\.js'\)/);
+  assert.match(pageSource, /S23ComparisonPriceData/);
+  // No duplicate weekly/daily path, loading or validation logic remains in
+  // the page module: paths, fetches and reader validation belong to T6.
+  assert.doesNotMatch(pageSource, /data\/price-history\.json/);
+  assert.doesNotMatch(pageSource, /data\/daily-snapshots/);
+  assert.doesNotMatch(pageSource, /readDailySnapshot/);
+  assert.doesNotMatch(pageSource, /\\d\{4\}-\\d\{2\}-\\d\{2\}/);
+  assert.doesNotMatch(pageSource, /\bfetch\s*\(/);
+  const page = comparisonPage();
+  const adapter = comparisonAdapter();
+  for (const name of ['WEEKLY_PATH', 'DAILY_DIR', 'localDayString',
+    'dailySnapshotPath', 'loadWeekly', 'loadDailySnapshot', 'resolvePriceSource']) {
+    assert.ok(!(name in page), `${name} belongs to the T6 adapter, not the page`);
+    assert.ok(name in adapter, `${name} missing from the T6 adapter`);
+  }
+  for (const name of ['formatTimestamp', 'sourceLabel', 'safeOfferUrl',
+    'selectLocalOffers', 'dailyStatusText', 'priceSlotText', 'offersStateText',
+    'refresh', 'mountDuelPage']) {
+    assert.ok(name in page, `page surface missing: ${name}`);
+  }
+});
+
+test('T7 page renders the adapter weekly/daily states, timestamp and offer copy', async () => {
+  const page = comparisonPage();
+  const adapter = comparisonAdapter();
+  const weeklyHistory = history({
+    '2026-W07': {
+      collected_at: '2026-02-16T09:00:00+00:00',
+      offers: [makeOffer('s23', 320000, {
+        source: 'https://dlphone.cl',
+        url: 'https://dlphone.cl/products/samsung-galaxy-s23',
+      })],
+    },
+  });
+  const weekly = await adapter.loadWeekly(async () => ({
+    ok: true, status: 200, json: async () => weeklyHistory,
+  }));
+  const absent = await adapter.loadDailySnapshot('2026-02-16',
+    async () => ({ ok: false, status: 404 }));
+  const valid = await adapter.loadDailySnapshot('2026-02-16', async () => ({
+    ok: true,
+    status: 200,
+    text: async () => JSON.stringify(dailySnapshot({
+      offers: [makeOffer('motorola_edge_50', 299990)],
+    })),
+  }));
+  const malformed = await adapter.loadDailySnapshot('2026-02-16',
+    async () => ({ ok: true, status: 200, text: async () => 'no es json {' }));
+
+  // Weekly default when the daily file is missing: the adapter picks the
+  // source, the page renders its state honestly.
+  const weeklySource = adapter.resolvePriceSource(weekly, absent);
+  assert.equal(weeklySource.source, 'weekly');
+  const weeklySlot = page.priceSlotText(weeklySource,
+    weekly.status !== 'ok' ? weekly.reason : null);
+  assert.equal(weeklySlot.state, 'ok');
+  assert.match(weeklySlot.text, /captura semanal 2026-W07/);
+  assert.match(weeklySlot.text, /recolectado el/);
+  assert.match(page.offersStateText(weeklySource),
+    /Ofertas de la captura semanal 2026-W07/);
+  // The page keeps catalog/band presentation policy on adapter offers.
+  const picked = page.selectLocalOffers(weeklySource.offers,
+    { within_max: 340000, near_max: 370000 });
+  assert.deepEqual(picked.map((offer) => [offer.model, offer.price]),
+    [['s23', 320000]]);
+  assert.deepEqual(page.selectLocalOffers([makeOffer('s23', 400000)],
+    { within_max: 340000, near_max: 370000 }), []);
+
+  // A valid daily file wins and its collection timestamp reaches the copy.
+  const dailySource = adapter.resolvePriceSource(weekly, valid);
+  assert.equal(dailySource.source, 'daily');
+  const formatted = page.formatTimestamp('2026-02-16T09:45:00+00:00');
+  assert.equal(page.dailyStatusText(valid),
+    `Snapshot diario del 2026-02-16: recolectado el ${formatted}.`);
+  const dailySlot = page.priceSlotText(dailySource, null);
+  assert.equal(dailySlot.state, 'ok');
+  assert.match(dailySlot.text, /snapshot diario del 2026-02-16/);
+  assert.match(dailySlot.text,
+    new RegExp(formatted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.ok(page.offersStateText(dailySource)
+    .startsWith('Ofertas del snapshot diario del 2026-02-16'));
+
+  // Every honest state renders a named line; no partial or invented data.
+  assert.match(page.dailyStatusText({ status: 'loading', date: '2026-02-16' }),
+    /Cargando el snapshot diario de 2026-02-16/);
+  assert.ok(page.dailyStatusText({ status: 'loading', date: '2026-02-16' })
+    .includes(adapter.dailySnapshotPath('2026-02-16')));
+  assert.match(page.dailyStatusText(absent), /Sin snapshot publicado para 2026-02-16/);
+  assert.match(page.dailyStatusText(malformed), /no cumple el formato/);
+  assert.match(page.dailyStatusText(
+    { status: 'invalid', reason: 'bad_date', date: '16-02-2026', path: null }),
+  /Fecha inválida/);
+  assert.match(page.dailyStatusText(
+    { status: 'error', reason: 'network', date: '2026-02-16', path: absent.path }),
+  /No se pudo leer data\/daily-snapshots\/2026-02-16\.json/);
+  assert.match(page.dailyStatusText({ status: 'idle' }), /Elegí un día/);
+
+  // Unreadable weekly history: empty slot naming the adapter's own path.
+  const broken = await adapter.loadWeekly(async () => { throw new TypeError('down'); });
+  const empty = adapter.resolvePriceSource(broken, absent);
+  const emptySlot = page.priceSlotText(empty, broken.reason);
+  assert.equal(emptySlot.state, 'empty');
+  assert.ok(emptySlot.text.includes(adapter.WEEKLY_PATH));
+  assert.equal(page.priceSlotText(null).state, 'empty');
+});
+
+test('live offer links reuse the single existing allowlist and the eight live search URLs stay put', () => {
+  const page = comparisonPage();
+  const href = (source, url) => page.safeOfferUrl({ source, url });
+  // Existing allowlist, unchanged: the four collector sources and their
+  // direct/shopify hosts.
+  assert.equal(href('https://reusecl.myshopify.com',
+    'https://reuse.cl/products/a?variant=1'), 'https://reuse.cl/products/a?variant=1');
+  assert.equal(href('https://reusecl.myshopify.com',
+    'https://www.reuse.cl/search?q=x'), 'https://www.reuse.cl/search?q=x');
+  assert.equal(href('https://bogedaoportunidades.myshopify.com',
+    'https://bodegaoportunidades.cl/collections/samsung'),
+  'https://bodegaoportunidades.cl/collections/samsung');
+  assert.equal(href('https://dlphone.cl',
+    'https://www.dlphone.cl/products/a'), 'https://www.dlphone.cl/products/a');
+  assert.equal(href('https://dlphone.cl',
+    'https://d8f7f8-76.myshopify.com/products/a'), 'https://d8f7f8-76.myshopify.com/products/a');
+  assert.equal(href('https://comprala.cl',
+    'https://comprala-cl.myshopify.com/products/a'), 'https://comprala-cl.myshopify.com/products/a');
+  // Same-host fallback for a source host that needs no alias list.
+  assert.equal(href('https://other.cl',
+    'https://other.cl/products/a'), 'https://other.cl/products/a');
+  // Rejected: cross-host, non-https, credentials, port, junk.
+  assert.equal(href('https://dlphone.cl', 'https://evil.example/products/a'), null);
+  assert.equal(href('https://dlphone.cl', 'http://dlphone.cl/products/a'), null);
+  assert.equal(href('https://dlphone.cl', 'https://user:pass@dlphone.cl/products/a'), null);
+  assert.equal(href('https://dlphone.cl', 'https://dlphone.cl:8443/products/a'), null);
+  assert.equal(href('https://dlphone.cl', 'javascript:alert(1)'), null);
+  assert.equal(href('https://dlphone.cl', 'not a url'), null);
+  assert.equal(href('https://dlphone.cl', undefined), null);
+  assert.equal(href(undefined, 'https://dlphone.cl/products/a'), null);
+  assert.equal(href('nope', 'https://dlphone.cl/products/a'), null);
+  // The eight retained live search URLs in the hybrid page are untouched.
+  const html = pageHtml();
+  const liveUrls = [...html.matchAll(/<a class="link-button" href="(https:[^"]+)"/g)]
+    .map((match) => match[1]);
+  assert.deepEqual(liveUrls, [
+    'https://www.reuse.cl/search?q=Samsung%20Galaxy%20S23&type=product',
+    'https://bodegaoportunidades.cl/collections/samsung',
+    'https://www.falabella.com/falabella-cl/shop/samsung-reacondicionado',
+    'https://catalogo.movistar.cl/tienda/outlet/celulares-reacondicionados',
+    'https://www.smartdeal.cl/samsung-reacondicionado-chile/',
+    'https://reacondi.cl/en/galaxy-s23/',
+    'https://reacondi.cl/en/galaxy-s23-fe/',
+    'https://ofertitas.cl/',
+  ]);
+  // One allowlist: script.js consumes the shared helper instead of keeping a
+  // second copy of the host table.
+  const script = readProjectFile('script.js');
+  assert.match(script, /S23ComparisonPage/);
+  assert.match(script, /safeOfferUrl\(offer\)/);
+  assert.doesNotMatch(script, /function safeOfferUrl/);
+  assert.doesNotMatch(script, /reusecl\.myshopify\.com/);
+});
+
+test('benchmark cells stay no-source while local prices are wired into the duel', () => {
+  const { buildDuelRows, buildDuelCells, setDuelPriceContext, getDuelPriceContext } =
+    comparisonUI();
+  const context = setDuelPriceContext({
+    offers: [makeOffer('s23', 320000), makeOffer('motorola_edge_50', 299990)],
+    budget: { within_max: 340000, near_max: 370000 },
+  });
+  try {
+    assert.equal(context.offers.length, 2);
+    assert.deepEqual(getDuelPriceContext().budget,
+      { within_max: 340000, near_max: 370000 });
+    const rows = buildDuelRows(['s23', 'motorola_edge_50'],
+      context.offers, context.budget);
+    const cellsOf = (row) => Object.fromEntries(
+      buildDuelCells(row).map((cell) => [cell.key, cell]));
+    const samsung = cellsOf(rows[0]);
+    assert.equal(samsung.price.state, 'ok');
+    assert.equal(samsung.price.text, formatCLP(320000));
+    assert.match(samsung.price.text, /320/);
+    const edge = cellsOf(rows[1]);
+    assert.equal(edge.price.state, 'ok');
+    assert.match(edge.price.text, /299\.990/);
+    // T4's no-source benchmark state holds for every row, with prices on
+    // screen: no numeric benchmark value may appear before T2 verifies one.
+    for (const row of rows) {
+      const benchmark = buildDuelCells(row)
+        .find((cell) => cell.key === 'benchmark');
+      assert.equal(benchmark.state, 'empty', row.id);
+      assert.equal(benchmark.text, 'Sin dato confirmado', row.id);
+      assert.doesNotMatch(benchmark.text, /\d/, row.id);
+    }
+  } finally {
+    setDuelPriceContext({ offers: [], budget: null });
+  }
+  // The empty context keeps the T5 honest pending/untracked messages.
+  const cleared = buildDuelRows(['s23', 'motorola_edge_50']);
+  const cells = Object.fromEntries(buildDuelCells(cleared[0])
+    .map((cell) => [cell.key, cell]));
+  assert.equal(cells.price.state, 'pending');
+  assert.equal(cells.price.text, 'Sin precio cargado en esta vista');
+});
+
+test('T7 wiring hooks ship in the hybrid page and load in adapter order', () => {
+  const html = pageHtml();
+  assert.match(html, /<script src="comparison-price-data\.js" defer><\/script>/);
+  assert.match(html, /<script src="comparison-page\.js" defer><\/script>/);
+  assert.ok(html.indexOf('comparison-ui.js') < html.indexOf('comparison-price-data.js'),
+    'adapter must load after the UI module');
+  assert.ok(html.indexOf('comparison-price-data.js') < html.indexOf('comparison-page.js'),
+    'page module must load after the adapter it consumes');
+  assert.ok(html.indexOf('comparison-page.js') < html.indexOf('script.js'),
+    'page module must load before the legacy script');
+  const dateInput = html.match(/<[^>]*id="duel-date"[^>]*>/);
+  assert.ok(dateInput, 'daily date input missing');
+  assert.match(dateInput[0], /type="date"/);
+  assert.match(dateInput[0], /aria-describedby="duel-date-status"/);
+  const label = html.match(/<label[^>]*for="duel-date"[^>]*>([^<]+)</);
+  assert.ok(label && label[1].trim().length > 5, 'date input needs a real label');
+  assert.match(html, /id="duel-date-status"/);
+  assert.match(html, /id="duel-offers-body"/);
+  // The direct dated path is spelled out for the visitor (no manifest: Pages
+  // cannot enumerate the directory).
+  assert.match(html, /data\/daily-snapshots/);
+  const { mountDuelPage } = comparisonPage();
+  assert.equal(mountDuelPage(undefined), false);
+  assert.equal(mountDuelPage({}), false);
 });
