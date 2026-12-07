@@ -51,6 +51,14 @@ Branch: `feature/phone-comparison-redesign` (based on `c97f27680bad2e0eab3191dca
   styles and script logic are removed in a later unit once the new shell is
   verified.
 
+- S13 (new human request, verbatim in L45): fix the Motorola phones
+  showing no component descriptions and add sourced hardware specs, so the
+  duel compares which phone is stronger in each hardware area. The S2/S3
+  rule still applies: every spec value needs a cited source; nothing is
+  asserted without support, and benchmark numbers stay out (T2 blocked).
+- S14 (delivery, L45 context): the previous publication authorization
+  covered the bf9a645 update; publishing this change again is a separate
+  push that will be requested from the user after the unit is verified.
 ## Tasks
 
 | ID  | Specs        | Depends on                                    | Est. lines (advisory) | Status  |
@@ -64,6 +72,7 @@ Branch: `feature/phone-comparison-redesign` (based on `c97f27680bad2e0eab3191dca
 | T7  | S4, S5, S6, S7, S12 | T6 (done)                                | ~150-250              | done |
 | T8  | S1, S3, S4, S5, S6, S7, S12 | T7 (done)                                  | ~150-250              | done |
 | T9  | S1, S5, S9, S12 | T8 (done)                                   | ~200-300              | in_progress |
+| T11 | S1, S2, S3, S13 | T9 (done), T10 (done)                        | ~200-300              | in_progress |
 | T10 | S5, S9, S12 | T9 (done)                                   | ~100-200              | done |
 
 Sequential dependencies: **T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10**; T4 is **done** for its
@@ -845,3 +854,13 @@ lines are guidance, not a cap. This document authorizes no delivery.
   legacy `comparison-picker` refs, and `data/price-history.json` 200. The
   two informational review follow-ups are later work, not part of this
   feature. T1/T2 stay **blocked**; T3-T10 done; the branch record stands.
+- L45 (new user request, T11 opened): the user said verbatim "Todos los
+  telefonos de motorla no tienen ningun descripcion de los componentes,
+  Corregelo y agregalos ya que tambine me interesa tener una comparativa de
+  cual telefono es mas potente en cada area del hadware". T11 is
+  **in_progress**: add sourced hardware specs (chip, battery, display,
+  camera, charging) for the Motorola Edge 40/50/60 and the tracked Galaxy S
+  models to the comparison catalog, and render the duel as a per-hardware-
+  area comparison, every value carrying its cited source (S2/S3 unchanged;
+  T2 benchmark numbers stay out). T9/T10 done (L42), branch
+  `feature/phone-comparison-redesign`, RDD off by user decision (L44).
