@@ -1330,3 +1330,38 @@ test('T7 wiring hooks ship in the hybrid page and load in adapter order', () => 
   assert.equal(mountDuelPage(undefined), false);
   assert.equal(mountDuelPage({}), false);
 });
+
+test('convergence section compares DeX and Smart Connect from official sources', () => {
+  const html = duelHtml();
+  const start = html.indexOf('<section class="section-wrap" id="convergencia"');
+  assert.ok(start >= 0, 'convergence section missing');
+  const end = html.indexOf('</section>', start);
+  assert.ok(end > start, 'convergence section must be closed');
+  const section = html.slice(start, end);
+  assert.match(section, /id="convergencia"/);
+  assert.match(section, /Samsung DeX/);
+  assert.match(section, /Smart Connect/);
+  assert.equal((section.match(/Puntos fuertes/gi) || []).length, 2,
+    'each ecosystem needs one Puntos fuertes list');
+  assert.equal((section.match(/Puntos débiles/gi) || []).length, 2,
+    'each ecosystem needs one Puntos débiles list');
+  const sources = [
+    'https://www.samsung.com/us/apps/dex/',
+    'https://www.samsung.com/us/support/answer/ANS10001972/',
+    'https://www.samsung.com/us/business/solutions/samsung-dex/',
+    'https://en-us.support.motorola.com/app/answers/detail/a_id/179578/~/about-smart-connect',
+    'https://en-us.support.motorola.com/app/answers/detail/a_id/182056/~/smart-connect---experiences',
+    'https://news.lenovo.com/experience-seamless-connectivity-with-smart-connect/',
+  ];
+  for (const url of sources) {
+    assert.ok(section.includes(url), `official source missing: ${url}`);
+  }
+  const externalAnchors = [...section.matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g)]
+    .map((match) => match[0]);
+  assert.ok(externalAnchors.length >= sources.length, 'source links missing from the section');
+  for (const anchor of externalAnchors) {
+    assert.match(anchor, /target="_blank"/, `external anchor lacks target: ${anchor}`);
+    assert.match(anchor, /rel="noopener noreferrer"/, `external anchor lacks rel: ${anchor}`);
+  }
+  assert.doesNotMatch(section, /\$\s*\d/, 'no currency figure belongs in this sourced section');
+});

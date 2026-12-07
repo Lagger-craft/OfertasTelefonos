@@ -706,3 +706,10 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
 }
+
+.feature-list { list-style:none; margin:0 0 18px; padding:0; display:grid; gap:9px; }
+.feature-list li { position:relative; padding-left:26px; color:var(--muted); font-size:.93rem; }
+.feature-list li::before { position:absolute; left:0; top:0; font-weight:900; }
+.feature-list.pros li::before { content:"＋"; color:var(--green); }
+.feature-list.cons li::before { content:"−"; color:var(--yellow); }
+.fan-label.warn { color:var(--yellow); }
