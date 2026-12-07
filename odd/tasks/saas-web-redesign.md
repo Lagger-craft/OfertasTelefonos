@@ -25,6 +25,15 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   del abanico —Reuse, Bodega Oportunidades, Falabella, Movistar, SmartDeal, Reacondi
   S23, Reacondi S23 FE, Ofertitas— y los enlaces de oferta con allowlist del duelo.
 
+- **S6** — «que todos muestren su procesador»: todo dispositivo seleccionable en
+  el duelo muestra su procesador en el encabezado de su tarjeta, con valor
+  respaldado por la fuente del catálogo — sin "Sin dato confirmado" en ningún
+  modelo del catálogo.
+- **S7** — «se decida cual es el mejor de los dispositivos que se esten
+  comparando»: la subpágina decide y muestra cuál es el mejor de los
+  dispositivos comparados, derivado solo de las áreas que el catálogo respalda
+  (sin benchmarks inventados) y con empate honesto cuando corresponda.
+
 ## Tasks
 
 - **T1** · S1,S2,S4 · inline · (commit: 500a018) — Reescribir `styles.css` con la
@@ -45,6 +54,13 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   (mismos ids, roles, textos y orden de scripts).
 - **T6** · S1-S5 · inline · (commit: edac12f) — Correr las suites node y python,
   servir localmente y verificar visualmente ambas páginas.
+
+- **T7** · S6 · (commit: 023241c) — Completar el procesador (`spec.chip`) de
+  todos los modelos del catálogo con valor y fuente verificados, y garantizar
+  que la tarjeta del duelo lo renderice para todos.
+- **T8** · S7 · (commit: 023241c) — Agregar el veredicto "mejor de los
+  comparados" al duelo (ganador global por áreas respaldadas, empate honesto)
+  con sus tests.
 
 ## Log
 
@@ -71,3 +87,15 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   `python3 -m unittest discover -s tests` 95/95 en verde, más check visual en el
   servidor local (hero, franja $340.000, gráficos con datos, duelo con 4 tarjetas
   y 4 ofertas con enlace a tienda).
+- **L5** — Nueva petición del usuario, verbatim: «de momento va bastante bien,
+  lo que falta ver esque todos muestren su procesador y tambien se decida cual
+  es el mejor de los dispositivos que se esten comparando.» → specs S6/S7 y
+  tareas T7/T8.
+- **L6** — Evidencia T7/T8: los 9 modelos del catálogo ya tenían `spec.chip`
+  con fuente GSMArena; se agregó PROCESADOR como primera área de la tarjeta
+  (cabecera conservada) y el veredicto en `duel-leader-summary`:
+  `Mejor de los comparados: X · lidera N de T áreas` / `Empate: …` con `total`
+  derivado de las áreas con badge (3), sin benchmarks inventados. Test nuevo
+  de cobertura de chip para todo el catálogo. RED 3 → GREEN `node --test`
+  64/64, `python3 -m unittest` 95/95; check visual en vivo (fila PROCESADOR
+  primera + veredicto visible, `data-state=leader`). Commit `023241c`.
