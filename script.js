@@ -19,6 +19,135 @@ function formatSnapshotDate(value) {
   }).format(date);
 }
 
+// T13 (S10): catalog-wide board. Every rendered figure comes from the
+// published captures; an honest empty state replaces absent offers.
+const BOARD_BAND_LABELS = {
+  within: 'DENTRO DEL TOPE',
+  near: 'ESTIRADO',
+  over: 'SOBRE EL TOPE',
+};
+const BOARD_BAND_CLASSES = {
+  within: 'band-within',
+  near: 'band-near',
+  over: 'band-over',
+};
+const BOARD_REFRESH_TEXT = 'La página se actualiza sola mientras exista una captura más nueva.';
+const DAILY_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+let weeklyHistory = null;
+let lastFetchAt = 0;
+let refreshInFlight = false;
+
+function renderPriceBoard(rows, note) {
+  const board = byId('price-board');
+  if (!board) return false;
+  const items = (Array.isArray(rows) ? rows : []).map((row) => {
+    const item = document.createElement('article');
+    item.className = 'board-item';
+    item.dataset.model = row.id;
+    const label = document.createElement('span');
+    label.className = 'board-model';
+    label.textContent = row.label;
+    const price = document.createElement('span');
+    const hasPrice = Number.isSafeInteger(row.price);
+    price.className = hasPrice ? 'board-price' : 'board-price is-empty';
+    price.textContent = hasPrice ? core.formatCLP(row.price) : 'Sin oferta vigente';
+    item.append(label, price);
+    if (row.band && BOARD_BAND_LABELS[row.band]) {
+      const pill = document.createElement('span');
+      pill.className = `band-pill ${BOARD_BAND_CLASSES[row.band]}`;
+      pill.textContent = BOARD_BAND_LABELS[row.band];
+      item.append(pill);
+    }
+    return item;
+  });
+  board.replaceChildren(...items);
+  let noteNode = byId('price-board-note');
+  if (!noteNode) {
+    noteNode = document.createElement('p');
+    noteNode.id = 'price-board-note';
+    board.prepend(noteNode);
+  }
+  noteNode.textContent = note || '';
+  return true;
+}
+
+function boardNoteFor(source, history) {
+  if (source && source.kind === 'daily' && source.snapshot) {
+    return `Precios del snapshot del día ${source.snapshot.date}. ${BOARD_REFRESH_TEXT}`;
+  }
+  const snapshot = history ? core.latestSnapshot(history) : null;
+  if (snapshot) {
+    const collectedAt = formatSnapshotDate(history.last_collected_at || snapshot.collected_at);
+    const datePart = collectedAt ? ` · ${collectedAt.replace(/\.$/, '')}` : '';
+    return `Precios de la captura semanal ${snapshot.week}${datePart}. ${BOARD_REFRESH_TEXT}`;
+  }
+  return `Sin captura publicada todavía. ${BOARD_REFRESH_TEXT}`;
+}
+
+// Same local-day convention as scripts/update_prices.py and the comparison
+// adapter: the collector writes data/daily-snapshots/YYYY-MM-DD.json for the
+// visitor's own calendar day, zero-padded, with no directory listing.
+function localDayString(now) {
+  const date = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function dailyPathFor(day) {
+  return DAILY_DATE_RE.test(day) ? `data/daily-snapshots/${day}.json` : null;
+}
+
+// Mirrors the published T3 snapshot shape: a partial or malformed file never
+// replaces the weekly capture (and never invents a price).
+function isValidDailySnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
+  const budget = snapshot.budget;
+  const sources = snapshot.sources;
+  return snapshot.schema_version === 1 &&
+    typeof snapshot.date === 'string' && DAILY_DATE_RE.test(snapshot.date) &&
+    typeof snapshot.collected_at === 'string' && snapshot.collected_at.length > 0 &&
+    typeof snapshot.week === 'string' && /^\d{4}-W\d{2}$/.test(snapshot.week) &&
+    budget && typeof budget === 'object' && !Array.isArray(budget) &&
+    Number.isSafeInteger(budget.within_max) && budget.within_max > 0 &&
+    Number.isSafeInteger(budget.near_max) && budget.near_max > budget.within_max &&
+    sources && typeof sources === 'object' && !Array.isArray(sources) &&
+    Array.isArray(snapshot.offers) && snapshot.offers.every((offer) =>
+      offer && typeof offer === 'object' && !Array.isArray(offer) &&
+      typeof offer.model === 'string' && offer.model.length > 0 &&
+      Number.isSafeInteger(offer.price) && offer.price > 0);
+}
+
+async function fetchTodaysDailySnapshot() {
+  const path = dailyPathFor(localDayString(new Date()));
+  if (!path) return null;
+  let response;
+  try {
+    response = await fetch(path, { cache: 'no-store' });
+  } catch {
+    return null;
+  }
+  if (!response || !response.ok) return null;
+  let snapshot;
+  try {
+    snapshot = await response.json();
+  } catch {
+    return null;
+  }
+  return isValidDailySnapshot(snapshot) ? snapshot : null;
+}
+
+async function fetchWeeklyHistory() {
+  const response = await fetch('data/price-history.json', { cache: 'no-store' });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const history = await response.json();
+  if (!history || typeof history !== 'object' || Array.isArray(history) ||
+      !history.snapshots || typeof history.snapshots !== 'object' ||
+      Array.isArray(history.snapshots)) {
+    throw new Error('historial inválido');
+  }
+  return history;
+}
+
 // T9 (S12): the offer tables moved to the duel shell (comparison-page.js
 // renders them from the shared allowlist); this script keeps the weekly
 // history charts, the budget strip summary and the local live search.
@@ -181,13 +310,92 @@ function drawHistogram(offers, budget) {
   });
 }
 
-function renderDashboard(history) {
+function renderDashboard(history, source) {
   if (!core) throw new Error('No se pudo cargar el módulo de precios.');
+  weeklyHistory = history;
   const budget = core.budgetFor(history);
   const offers = core.currentOffers(history);
   renderPriceSummary(history, offers, budget);
   drawTrend(history);
   drawHistogram(offers, budget);
+  // Raw offers keep a real above-cap price visible as SOBRE EL TOPE; the
+  // strip and histogram retain their existing tracked-offer filters.
+  const latest = core.latestSnapshot(history);
+  renderPriceBoard(core.priceBoardRows(latest ? latest.offers : [], budget),
+    boardNoteFor(source || { kind: 'weekly' }, history));
+}
+
+function showPriceLoadError() {
+  const onFileProtocol = window.location.protocol === 'file:';
+  const hint = onFileProtocol
+    ? 'Abrí la página con ./start-website.sh (o python3 -m http.server 8000): el navegador bloquea la lectura de datos cuando se abre index.html directo.'
+    : 'No se pudo leer data/price-history.json. Ejecutá python3 scripts/update_prices.py para poblar el historial.';
+  setText('price-update-status', hint);
+  setText('trend-empty', hint);
+  setText('histogram-empty', hint);
+}
+
+function renderDailyDashboard(snapshot, history) {
+  if (!core) throw new Error('No se pudo cargar el módulo de precios.');
+  weeklyHistory = history || weeklyHistory;
+  const budget = snapshot.budget;
+  const offers = snapshot.offers.filter((offer) => offer && offer.available !== false &&
+    Number.isSafeInteger(offer.price) && offer.price > 0);
+  if (weeklyHistory) {
+    // The strip and weekly trend keep their committed weekly history; the
+    // daily capture supplies the current offers, caps and board note.
+    renderPriceSummary(weeklyHistory, offers, budget);
+    drawTrend(weeklyHistory);
+  } else {
+    const when = formatSnapshotDate(snapshot.collected_at) || snapshot.collected_at;
+    setText('price-update-status', `Última captura: ${when}`);
+    setText('trend-empty', 'Todavía no hay semanas guardadas. El historial comienza con la primera captura.');
+  }
+  drawHistogram(offers, budget);
+  renderPriceBoard(core.priceBoardRows(snapshot.offers, budget),
+    boardNoteFor({ kind: 'daily', snapshot }, weeklyHistory));
+}
+
+async function refreshPriceData() {
+  if (refreshInFlight) return;
+  refreshInFlight = true;
+  lastFetchAt = Date.now();
+  try {
+    const daily = await fetchTodaysDailySnapshot();
+    let history = null;
+    let weeklyError = null;
+    try {
+      history = await fetchWeeklyHistory();
+    } catch (error) {
+      weeklyError = error;
+    }
+    if (daily) {
+      renderDailyDashboard(daily, history);
+      return;
+    }
+    if (history) {
+      renderDashboard(history);
+      return;
+    }
+    throw weeklyError || new Error('sin capturas');
+  } catch {
+    showPriceLoadError();
+    renderPriceBoard([], `Sin captura disponible. ${BOARD_REFRESH_TEXT}`);
+  } finally {
+    refreshInFlight = false;
+  }
+}
+
+// Registered once: a ten-minute poll plus a visibility check so returning to
+// the tab picks up a newer published capture without waiting for the poll.
+function registerPriceAutoRefresh() {
+  if (window.__priceBoardAutoRefresh) return;
+  window.__priceBoardAutoRefresh = true;
+  setInterval(refreshPriceData, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - lastFetchAt > 5 * 60 * 1000) refreshPriceData();
+  });
 }
 
 async function loadPriceHistory() {
@@ -196,13 +404,7 @@ async function loadPriceHistory() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     renderDashboard(await response.json());
   } catch {
-    const onFileProtocol = window.location.protocol === 'file:';
-    const hint = onFileProtocol
-      ? 'Abrí la página con ./start-website.sh (o python3 -m http.server 8000): el navegador bloquea la lectura de datos cuando se abre index.html directo.'
-      : 'No se pudo leer data/price-history.json. Ejecutá python3 scripts/update_prices.py para poblar el historial.';
-    setText('price-update-status', hint);
-    setText('trend-empty', hint);
-    setText('histogram-empty', hint);
+    showPriceLoadError();
   }
 }
 
@@ -243,4 +445,5 @@ async function runSearchNow() {
 const runSearchButton = byId('run-search');
 if (runSearchButton) runSearchButton.addEventListener('click', runSearchNow);
 
-loadPriceHistory();
+refreshPriceData();
+registerPriceAutoRefresh();

@@ -442,6 +442,38 @@
       .reduce((best, offer) => !best || offer.price < best.price ? offer : best, null);
   }
 
+  // T13 (S10): one honest row per catalog model, in catalog order. Prices are
+  // the cheapest real offer for that id; an absent, unavailable or malformed
+  // offer leaves the price and band null instead of claiming a free phone.
+  // `cheapestOffer` accepts only the four strip-tracked MODELS and rejects
+  // above-cap offers, so widen its caps and use its own model key for the
+  // lookup of every catalog id. The returned price always comes from the
+  // original offer; only the selection key is an alias.
+  function priceBoardRows(offers, budget) {
+    const caps = budget && Number.isSafeInteger(budget.within_max) &&
+      Number.isSafeInteger(budget.near_max) && budget.near_max > budget.within_max
+      ? budget
+      : { within_max: WITHIN_BUDGET_MAX, near_max: NEAR_BUDGET_MAX };
+    const everyPrice = {
+      within_max: Number.MAX_SAFE_INTEGER,
+      near_max: Number.MAX_SAFE_INTEGER,
+    };
+    const list = Array.isArray(offers) ? offers : [];
+    return COMPARISON_CATALOG.map((entry) => {
+      const candidates = list
+        .filter((offer) => offer && typeof offer === 'object' &&
+          !Array.isArray(offer) && offer.model === entry.id)
+        .map((offer) => ({ ...offer, model: 's23' }));
+      const best = cheapestOffer(candidates, 's23', everyPrice);
+      if (!best) return { id: entry.id, label: entry.label, price: null, band: null };
+      const classified = priceBand(best.price, caps.within_max, caps.near_max);
+      const band = classified === 'within_budget' ? 'within'
+        : classified === 'near_budget' ? 'near'
+          : classified === 'excluded' ? 'over' : null;
+      return { id: entry.id, label: entry.label, price: best.price, band };
+    });
+  }
+
   function compareModelPrices(offers) {
     const cheapestFor = Object.fromEntries(
       MODELS.map((model) => [model, cheapestOffer(offers, model)]));
@@ -515,6 +547,7 @@
     buildPriceTrend,
     processorFor,
     compareModelPrices,
+    priceBoardRows,
     formatCLP,
     budgetFor,
     MODEL_UPDATE_SUPPORT,

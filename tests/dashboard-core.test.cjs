@@ -1365,3 +1365,126 @@ test('convergence section compares DeX and Smart Connect from official sources',
   }
   assert.doesNotMatch(section, /\$\s*\d/, 'no currency figure belongs in this sourced section');
 });
+
+// --- T13 (S10): catalog-wide price board ---------------------------------
+// The board helper must stay honest for all nine catalog entries: raw offers
+// in, one labeled row per model out, with explicit empty states and CLP bands
+// independent of the strip's four-model comparison.
+const priceBoardRows = require('../dashboard-core.js').priceBoardRows;
+
+test('price board renders one row per catalog entry with catalog labels and order', () => {
+  const rows = priceBoardRows([]);
+  assert.equal(rows.length, COMPARISON_CATALOG.length);
+  assert.deepEqual(rows.map((row) => row.id), COMPARISON_CATALOG.map((entry) => entry.id));
+  assert.deepEqual(rows.map((row) => row.label), COMPARISON_CATALOG.map((entry) => entry.label));
+  for (const row of rows) {
+    assert.deepEqual(Object.keys(row).sort(), ['band', 'id', 'label', 'price']);
+  }
+});
+
+test('price board picks the cheapest valid offer for every catalog model', () => {
+  const rows = priceBoardRows([
+    makeOffer('s23', 340000),
+    makeOffer('s23', 309990),
+    makeOffer('s23', 310000, { available: false }),
+    makeOffer('s23', 'barato'),
+    makeOffer('motorola_edge_50', 299990),
+    makeOffer('motorola_edge_50', 279990),
+    makeOffer('motorola_edge_50', 269990, { available: false }),
+    null,
+  ]);
+  const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
+  assert.equal(byId.s23.price, 309990);
+  assert.equal(byId.motorola_edge_50.price, 279990);
+  assert.equal(byId.s23.band, 'within');
+  assert.equal(byId.motorola_edge_50.band, 'within');
+});
+
+test('price board classifies within, near and over against the requested caps', () => {
+  const rows = priceBoardRows([
+    makeOffer('s23', 340000),
+    makeOffer('s23_fe', 350000),
+    makeOffer('s23_plus', 380000),
+  ], { within_max: 340000, near_max: 370000 });
+  const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
+  assert.equal(byId.s23.band, 'within');
+  assert.equal(byId.s23_fe.band, 'near');
+  assert.equal(byId.s23_plus.band, 'over');
+  assert.equal(byId.s23_plus.price, 380000, 'an over-cap price is real, not zero');
+  const capped = priceBoardRows([
+    makeOffer('s23', 310000),
+    makeOffer('s23_fe', 330000),
+  ], { within_max: 300000, near_max: 320000 });
+  const cappedById = Object.fromEntries(capped.map((row) => [row.id, row]));
+  assert.equal(cappedById.s23.band, 'near');
+  assert.equal(cappedById.s23_fe.band, 'over');
+});
+
+test('price board never invents a price for a model without a valid offer', () => {
+  const rows = priceBoardRows([
+    makeOffer('s23_ultra', 1),
+    makeOffer('s24_fe', 0),
+    makeOffer('s24_fe', 320000, { available: false }),
+    { model: 's24_fe', price: 'caro' },
+    null,
+  ]);
+  const empty = rows.find((row) => row.id === 's24_fe');
+  assert.equal(empty.price, null);
+  assert.equal(empty.band, null);
+  assert.notEqual(empty.price, 0);
+});
+
+test('price board with no offers at all keeps every row empty', () => {
+  for (const row of priceBoardRows(undefined)) {
+    assert.equal(row.price, null, row.id);
+    assert.equal(row.band, null, row.id);
+  }
+  for (const row of priceBoardRows()) {
+    assert.equal(row.price, null, row.id);
+    assert.equal(row.band, null, row.id);
+  }
+});
+
+test('index page ships the price board section in the right place with unique hooks', () => {
+  const html = pageHtml();
+  assert.match(html, /<section class="section-wrap" id="precios-hoy" aria-labelledby="board-title">/);
+  assert.match(html, /id="board-title"/);
+  assert.match(html, /id="price-board"/);
+  assert.match(html, /id="price-board-note"/);
+  const strip = html.indexOf('class="price-strip"');
+  const board = html.indexOf('id="precios-hoy"');
+  const timeline = html.indexOf('id="historial"');
+  assert.ok(strip > -1 && strip < board && board < timeline,
+    'the board belongs right after the price strip and before the history');
+  for (const [counter, title] of [
+    ['01 / PRECIOS DE HOY', 'precios-hoy'],
+    ['02 / HISTORIAL DE PRECIOS', 'historial'],
+    ['03 / MÁS OFERTAS PARA COMPARAR', 'mas-ofertas'],
+    ['04 / ANTES DE COMPRAR', 'guia'],
+    ['05 / DUELO DE RENDIMIENTO', 'duelo'],
+  ]) {
+    assert.ok(html.includes(counter), `missing renumbered eyebrow for ${title}`);
+  }
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate id on the index page');
+  for (const forbidden of ['ofertas', 'procesadores', 'comparison-picker',
+    'model-comparison', 'offers-fe', 'tab-fe', 'panel-fe', 'price-advice']) {
+    assert.ok(!html.includes(`id="${forbidden}"`), `forbidden id: ${forbidden}`);
+  }
+  assert.doesNotMatch(html, /id="duel-/);
+});
+
+test('script source pins the daily snapshot path and the automatic refresh', () => {
+  const script = readProjectFile('script.js');
+  assert.match(script, /daily-snapshots/);
+  assert.match(script, /setInterval/);
+  assert.match(script, /visibilitychange/);
+  assert.match(script, /priceBoardRows/);
+  assert.match(script, /Sin oferta vigente/);
+  assert.match(script, /DENTRO DEL TOPE/);
+  assert.match(script, /ESTIRADO/);
+  assert.match(script, /SOBRE EL TOPE/);
+  assert.match(script, /band-within/);
+  assert.match(script, /band-near/);
+  assert.match(script, /band-over/);
+});
