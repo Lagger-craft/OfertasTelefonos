@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta name="description" content="Compara el rendimiento de los teléfonos del catálogo: pantalla, batería y carga, cámaras, actualizaciones, seguridad, benchmark y precio local.">
+  <title>Pixel Price — Duelo de rendimiento</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="comparison.css">
+  <script src="dashboard-core.js" defer></script>
+  <script src="comparison-data.js" defer></script>
+  <script src="comparison-ui.js" defer></script>
+  <script src="comparison-price-data.js" defer></script>
+  <script src="comparison-page.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="topbar">
+    <a class="brand" href="index.html#inicio" aria-label="Pixel Price, ir a los precios"><span class="brand-mark" aria-hidden="true">P</span><span>PIXEL<span class="brand-accent">PRICE</span></span></a>
+    <nav aria-label="Navegación principal">
+      <a href="index.html#historial">Precios</a>
+      <a href="comparacion.html" aria-current="page">Comparar</a>
+      <a href="index.html#guia">Guía</a>
+    </nav>
+    <span class="region"><span class="status-dot" aria-hidden="true"></span> CHILE · CLP</span>
+  </header>
+
+  <main id="contenido">
+    <section class="hero" id="intro-comparacion" aria-labelledby="comparacion-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pixel-star" aria-hidden="true">✦</span> DUELO DE RENDIMIENTO · EDICIÓN CHILE</p>
+        <h1 id="comparacion-title">Galaxy contra Edge, cara a cara<span class="title-cursor" aria-hidden="true">_</span></h1>
+        <p class="hero-lede">Esta subpágina compara el rendimiento de los teléfonos del catálogo: pantalla, batería y carga, cámaras, actualizaciones, seguridad hasta, benchmark y precio local. Sólo afirmamos lo que el catálogo puede respaldar; cada celda vacía dice por qué no hay dato.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#duel-comparison">VER EL DUELO <span aria-hidden="true">↓</span></a>
+          <a class="button button-ghost" href="index.html#historial">VOLVER A PRECIOS <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrap duel-shell" id="duel-comparison" aria-labelledby="duel-comparison-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / DUELO ENTRE FAMILIAS</p><h2 id="duel-comparison-title">Duelo cara a cara<span class="heading-dot">.</span></h2></div>
+        <p>Compara rendimiento y precios locales de las dos familias: sólo afirmamos lo que el catálogo puede respaldar hoy.</p>
+      </div>
+      <p class="duel-lede">Marca los teléfonos del catálogo para armar el duelo Galaxy S <strong>contra</strong> Motorola Edge. Elegí un día para consultar su snapshot diario publicado en el repositorio; si ese archivo todavía no existe, la sección muestra los precios de la captura semanal y sus ofertas en vivo con enlace permitido a la tienda. Cada celda vacía dice por qué no hay dato.</p>
+      <div class="duel-picker" id="duel-picker" role="group" aria-label="Elegí los teléfonos del duelo"></div>
+      <div class="duel-date-row">
+        <label for="duel-date">Fecha del snapshot diario</label>
+        <input type="date" id="duel-date" aria-describedby="duel-date-status">
+        <p class="duel-slot-state" id="duel-date-status" aria-live="polite">Elegí un día para leer su snapshot publicado en data/daily-snapshots/AAAA-MM-DD.json; si ese archivo todavía no existe, la sección usa la captura semanal.</p>
+      </div>
+      <p class="duel-leader-summary" id="duel-leader-summary" data-state="empty" aria-live="polite" hidden></p>
+      <div class="duel-cards" id="duel-cards" role="group" aria-label="Comparación por área de los teléfonos seleccionados: pantalla, batería y carga, cámaras, actualizaciones, seguridad hasta, benchmark y precio local">
+        <p class="duel-cards-empty" data-state="loading">Cargando el comparador del catálogo…</p>
+      </div>
+      <div class="duel-slots">
+        <div class="duel-slot" id="duel-benchmark-slot" data-state="empty">
+          <h3>Rendimiento con cita</h3>
+          <p class="duel-slot-state">Sin benchmarks verificados todavía: ninguna fuente fue confirmada para los modelos del catálogo.</p>
+        </div>
+        <div class="duel-slot" id="duel-price-slot" data-state="empty">
+          <h3>Precio local</h3>
+          <p class="duel-slot-state">Sin precio cargado en esta vista: los precios recolectados llegan al conectar esta sección con la captura semanal del repositorio.</p>
+        </div>
+      </div>
+      <div class="duel-offers" id="duel-offers">
+        <p class="duel-slot-state" id="duel-offers-state" aria-live="polite">Conectando con la captura semanal del repositorio…</p>
+        <div class="table-scroll">
+          <table class="deal-table" id="duel-offers-table">
+            <caption class="sr-only">Ofertas locales retenidas de la fuente de precios en pantalla, con enlace permitido a la tienda</caption>
+            <thead><tr><th scope="col">TIENDA / OFERTA</th><th scope="col">PRECIO</th><th scope="col"><span class="sr-only">Enlace</span></th></tr></thead>
+            <tbody id="duel-offers-body"><tr class="empty-row"><td colspan="3">Conectando con la captura semanal del repositorio…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="panel-footnote"><span aria-hidden="true">※</span> Cada celda vacía explica su motivo en lugar de rellenarse con un valor inventado; la sección de historial guarda la evolución semanal observada.</p>
+    </section>
+
+  </main>
+
+  <footer class="footer"><a class="brand footer-brand" href="index.html#inicio"><span class="brand-mark" aria-hidden="true">P</span><span>PIXEL<span class="brand-accent">PRICE</span></span></a><span>GUÍA INDEPENDIENTE · CHILE <span class="footer-heart" aria-hidden="true">♥</span></span><a href="#contenido">VOLVER ARRIBA ↑</a></footer>
+</body>
+</html>

@@ -479,11 +479,12 @@ test('comparisonSelection filters to the catalog, keeps catalog order, falls bac
 const readProjectFile = (name) =>
   fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const pageHtml = () => readProjectFile('index.html');
+const duelHtml = () => readProjectFile('comparacion.html');
 const comparisonStyles = () => readProjectFile('comparison.css');
 const comparisonUI = () => require('../comparison-ui.js');
 
 test('hybrid duel shell carries a semantic heading, labels and unique ids', () => {
-  const html = pageHtml();
+  const html = duelHtml();
   assert.match(html, /<section[^>]*id="duel-comparison"/);
   assert.match(html, /aria-labelledby="duel-comparison-title"/);
   assert.match(html, /<h2 id="duel-comparison-title">/);
@@ -512,10 +513,15 @@ test('hybrid duel shell carries a semantic heading, labels and unique ids', () =
     'duel-leader-summary', 'duel-benchmark-slot', 'duel-price-slot']) {
     assert.ok(ids.includes(fresh), `missing new hook: ${fresh}`);
   }
+  const index = pageHtml();
+  const indexIds = [...index.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(indexIds).size, indexIds.length, 'duplicate id on the index page');
+  assert.ok(!index.includes('id="duel-comparison"'),
+    'the duel shell belongs on the subpage, not on the price page');
 });
 
 test('duel shell ships truthful empty benchmark and price slots, no invented numbers', () => {
-  const html = pageHtml();
+  const html = duelHtml();
   const start = html.indexOf('id="duel-comparison"');
   const end = html.indexOf('</section>', start);
   const section = html.slice(start, end);
@@ -535,8 +541,9 @@ test('duel shell ships truthful empty benchmark and price slots, no invented num
 
 test('preserved anchors, charts and collector ids survive the T9 retirement', () => {
   const html = pageHtml();
+  const duel = duelHtml();
   const preservedIds = [
-    'inicio', 'historial', 'duel-comparison', 'guia', 'mas-ofertas',
+    'inicio', 'historial', 'guia', 'mas-ofertas',
     'run-search', 'run-search-status', 'trend-chart', 'histogram-chart',
     'price-update-status', 'pages-note',
   ];
@@ -548,14 +555,19 @@ test('preserved anchors, charts and collector ids survive the T9 retirement', ()
     'model-comparison', 'offers-fe', 'tab-fe', 'panel-fe', 'price-advice']) {
     assert.ok(!html.includes(`id="${removed}"`), `superseded id still present: ${removed}`);
   }
-  assert.match(html, /href="#duel-comparison"/);
+  assert.match(html, /href="comparacion\.html"/);
   assert.match(html, /data\/price-history\.json/);
   assert.match(html, /no ofrece búsqueda en vivo/);
   // The comparison assets stay linked after the retirement.
   assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
   assert.match(html, /<script src="script\.js" defer><\/script>/);
-  assert.match(html, /<link rel="stylesheet" href="comparison\.css">/);
-  assert.match(html, /<script src="comparison-ui\.js" defer><\/script>/);
+  assert.match(duel, /<link rel="stylesheet" href="comparison\.css">/);
+  assert.match(duel, /<script src="comparison-ui\.js" defer><\/script>/);
+  assert.ok(duelHtml().includes('id="duel-comparison"'));
+  for (const hook of ['duel-comparison', 'duel-picker', 'duel-cards',
+    'duel-leader-summary', 'duel-benchmark-slot', 'duel-price-slot']) {
+    assert.ok(duelHtml().includes(`id="${hook}"`), `duel hook missing from the subpage: ${hook}`);
+  }
 });
 
 test('comparison-ui builds honest duel cells from the T4 comparison API', () => {
@@ -905,7 +917,7 @@ test('card-label parity: the card areas match the accessible container copy', ()
     'ACTUALIZACIONES', 'SEGURIDAD HASTA', 'BENCHMARK', 'PRECIO LOCAL']);
   assert.deepEqual(DUEL_COLUMN_LABELS.slice(2).map((label) => label.toUpperCase()),
     DUEL_CARD_AREA_LABELS);
-  const container = pageHtml().match(/<[^>]*id="duel-cards"[^>]*>/);
+  const container = duelHtml().match(/<[^>]*id="duel-cards"[^>]*>/);
   assert.ok(container, 'duel cards container missing');
   for (const label of labels) {
     assert.ok(container[0].toLowerCase().includes(label.toLowerCase()),
@@ -1278,15 +1290,17 @@ test('benchmark cells stay no-source while local prices are wired into the duel'
 });
 
 test('T7 wiring hooks ship in the hybrid page and load in adapter order', () => {
-  const html = pageHtml();
+  const html = duelHtml();
+  const index = pageHtml();
   assert.match(html, /<script src="comparison-price-data\.js" defer><\/script>/);
   assert.match(html, /<script src="comparison-page\.js" defer><\/script>/);
   assert.ok(html.indexOf('comparison-ui.js') < html.indexOf('comparison-price-data.js'),
     'adapter must load after the UI module');
   assert.ok(html.indexOf('comparison-price-data.js') < html.indexOf('comparison-page.js'),
     'page module must load after the adapter it consumes');
-  assert.ok(html.indexOf('comparison-page.js') < html.indexOf('script.js'),
-    'page module must load before the legacy script');
+  assert.ok(index.indexOf('dashboard-core.js') < index.indexOf('script.js'),
+    'core must load before the legacy script');
+  assert.ok(!html.includes('script.js'), 'the subpage must not load script.js');
   const dateInput = html.match(/<[^>]*id="duel-date"[^>]*>/);
   assert.ok(dateInput, 'daily date input missing');
   assert.match(dateInput[0], /type="date"/);

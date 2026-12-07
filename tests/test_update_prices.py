@@ -1416,8 +1416,9 @@ class WorkflowAndDocsTests(unittest.TestCase):
         """T2 (S1/S2/S3): the static page lets the user pick which catalog
         phones to compare, including the Motorola Edge 40. T9 (S12): the
         picker is the duel shell's #duel-picker; the superseded legacy
-        comparison picker is retired."""
-        html = (SITE_ROOT / "index.html").read_text(encoding="utf-8")
+        comparison picker is retired. After the saas redesign the duel
+        shell lives on the comparison subpage comparacion.html."""
+        html = (SITE_ROOT / "comparacion.html").read_text(encoding="utf-8")
         self.assertIn('id="duel-picker"', html)
         self.assertIn('Elegí los teléfonos del duelo', html)
         self.assertNotIn('id="comparison-picker"', html)

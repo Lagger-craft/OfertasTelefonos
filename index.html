@@ -3,19 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#15152b">
+  <meta name="theme-color" content="#0a0a0f">
   <meta name="description" content="Compara precios referenciales de Samsung Galaxy S23 y S23 FE reacondicionados en Chile, con enlaces y consejos para comprar.">
   <title>Pixel Price — Samsung Galaxy S23 reacondicionados</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="comparison.css">
   <script src="dashboard-core.js" defer></script>
-  <script src="comparison-data.js" defer></script>
-  <script src="comparison-ui.js" defer></script>
-  <script src="comparison-price-data.js" defer></script>
-  <script src="comparison-page.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -24,7 +16,7 @@
     <a class="brand" href="#inicio" aria-label="Pixel Price, ir al inicio"><span class="brand-mark" aria-hidden="true">P</span><span>PIXEL<span class="brand-accent">PRICE</span></span></a>
     <nav aria-label="Navegación principal">
       <a href="#historial">Historial</a>
-      <a href="#duel-comparison">Comparar</a>
+      <a href="comparacion.html">Comparar</a>
       <a href="#guia">Guía de compra</a>
     </nav>
     <span class="region"><span class="status-dot" aria-hidden="true"></span> CHILE · CLP</span>
@@ -37,7 +29,8 @@
         <h1 id="hero-title">Un Galaxy S<br>sin pagar de más<span class="title-cursor" aria-hidden="true">_</span></h1>
         <p class="hero-lede">Comparamos los <strong>Galaxy S23</strong>, <strong>S23+</strong>, <strong>S23 FE</strong> y <strong>S24 FE</strong> reacondicionados. El tope de compra y el monto hasta donde querés estirar el bolsillo los configurás vos; mirá los valores actuales en la franja de presupuesto.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#duel-comparison">COMPARAR PRECIOS <span aria-hidden="true">↓</span></a>
+          <a class="button button-primary" href="#historial">VER PRECIOS <span aria-hidden="true">↓</span></a>
+          <a class="button button-ghost" href="comparacion.html">COMPARAR RENDIMIENTO <span aria-hidden="true">↗</span></a>
           <button type="button" class="button button-primary" id="run-search">BUSCAR AHORA <span aria-hidden="true">⟳</span></button>
         </div>
         <p class="fine-print" id="run-search-status" aria-live="polite">Precios referenciales: pueden cambiar o agotarse.</p>
@@ -73,7 +66,7 @@
       <span id="price-update-status" class="strip-note" aria-live="polite">Todavía no hay una captura semanal publicada.</span>
     </section>
 
-    <section class="price-charts section-wrap" id="historial" aria-labelledby="charts-title">
+    <section class="section-wrap" id="historial" aria-labelledby="charts-title">
       <div class="section-heading">
         <div><p class="eyebrow">01 / HISTORIAL DE PRECIOS</p><h2 id="charts-title">¿Bajó esta semana?<span class="heading-dot">.</span></h2></div>
         <p>La línea compara el menor precio observado por modelo en cada semana. El histograma distribuye las ofertas de la última captura.</p>
@@ -101,51 +94,9 @@
       </div>
     </section>
 
-    <!-- T5/T7 (S10/S12): the comparison shell is the site's comparison
-         surface: the T6 adapter's weekly/daily prices, the user-selected day
-         reference and the retained live retailer offers render in here. -->
-    <section class="section-wrap duel-shell" id="duel-comparison" aria-labelledby="duel-comparison-title">
-      <div class="section-heading">
-        <div><p class="eyebrow">02 / DUELO ENTRE FAMILIAS</p><h2 id="duel-comparison-title">Duelo cara a cara<span class="heading-dot">.</span></h2></div>
-        <p>Compara rendimiento y precios locales de las dos familias: sólo afirmamos lo que el catálogo puede respaldar hoy.</p>
-      </div>
-      <p class="duel-lede">Marca los teléfonos del catálogo para armar el duelo Galaxy S <strong>contra</strong> Motorola Edge. Elegí un día para consultar su snapshot diario publicado en el repositorio; si ese archivo todavía no existe, la sección muestra los precios de la captura semanal y sus ofertas en vivo con enlace permitido a la tienda. Cada celda vacía dice por qué no hay dato.</p>
-      <div class="duel-picker" id="duel-picker" role="group" aria-label="Elegí los teléfonos del duelo"></div>
-      <div class="duel-date-row">
-        <label for="duel-date">Fecha del snapshot diario</label>
-        <input type="date" id="duel-date" aria-describedby="duel-date-status">
-        <p class="duel-slot-state" id="duel-date-status" aria-live="polite">Elegí un día para leer su snapshot publicado en data/daily-snapshots/AAAA-MM-DD.json; si ese archivo todavía no existe, la sección usa la captura semanal.</p>
-      </div>
-      <p class="duel-leader-summary" id="duel-leader-summary" data-state="empty" aria-live="polite" hidden></p>
-      <div class="duel-cards" id="duel-cards" role="group" aria-label="Comparación por área de los teléfonos seleccionados: pantalla, batería y carga, cámaras, actualizaciones, seguridad hasta, benchmark y precio local">
-        <p class="duel-cards-empty" data-state="loading">Cargando el comparador del catálogo…</p>
-      </div>
-      <div class="duel-slots">
-        <div class="duel-slot" id="duel-benchmark-slot" data-state="empty">
-          <h3>Rendimiento con cita</h3>
-          <p class="duel-slot-state">Sin benchmarks verificados todavía: ninguna fuente fue confirmada para los modelos del catálogo.</p>
-        </div>
-        <div class="duel-slot" id="duel-price-slot" data-state="empty">
-          <h3>Precio local</h3>
-          <p class="duel-slot-state">Sin precio cargado en esta vista: los precios recolectados llegan al conectar esta sección con la captura semanal del repositorio.</p>
-        </div>
-      </div>
-      <div class="duel-offers" id="duel-offers">
-        <p class="duel-slot-state" id="duel-offers-state" aria-live="polite">Conectando con la captura semanal del repositorio…</p>
-        <div class="table-scroll">
-          <table class="deal-table" id="duel-offers-table">
-            <caption class="sr-only">Ofertas locales retenidas de la fuente de precios en pantalla, con enlace permitido a la tienda</caption>
-            <thead><tr><th scope="col">TIENDA / OFERTA</th><th scope="col">PRECIO</th><th scope="col"><span class="sr-only">Enlace</span></th></tr></thead>
-            <tbody id="duel-offers-body"><tr class="empty-row"><td colspan="3">Conectando con la captura semanal del repositorio…</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-      <p class="panel-footnote"><span aria-hidden="true">※</span> Cada celda vacía explica su motivo en lugar de rellenarse con un valor inventado; la sección de historial guarda la evolución semanal observada.</p>
-    </section>
-
     <section class="fanout section-wrap" id="mas-ofertas" aria-labelledby="fanout-title">
       <div class="section-heading">
-        <div><p class="eyebrow">03 / MÁS OFERTAS PARA COMPARAR</p><h2 id="fanout-title">Abanico de referencias en vivo<span class="heading-dot">.</span></h2></div>
+        <div><p class="eyebrow">02 / MÁS OFERTAS PARA COMPARAR</p><h2 id="fanout-title">Abanico de referencias en vivo<span class="heading-dot">.</span></h2></div>
         <p>Estos enlaces van directo a las búsquedas de cada tienda y a comparadores. <strong>No</strong> son capturas locales: la tabla de ofertas del duelo lista lo que capturamos esta semana.</p>
       </div>
       <div class="fan-grid">
@@ -159,7 +110,7 @@
 
     <section class="guide section-wrap" id="guia" aria-labelledby="guide-title">
       <div class="section-heading">
-        <div><p class="eyebrow">04 / ANTES DE COMPRAR</p><h2 id="guide-title">Checklist anti-sorpresas<span class="heading-dot">.</span></h2></div>
+        <div><p class="eyebrow">03 / ANTES DE COMPRAR</p><h2 id="guide-title">Checklist anti-sorpresas<span class="heading-dot">.</span></h2></div>
         <p>“Reacondicionado” puede significar cosas distintas según la tienda. Revisa estos puntos antes de cerrar la compra.</p>
       </div>
       <div class="check-grid">
@@ -167,6 +118,15 @@
         <article class="check-card"><span class="check-number">02</span><h3>Garantía y devolución</h3><p>Confirma quién responde, por cuántos meses, qué cubre y cómo funciona el retracto. En marketplace importa también quién es el vendedor real.</p></article>
         <article class="check-card"><span class="check-number">03</span><h3>Redes y región</h3><p>Si viene de EE. UU., consulta el modelo exacto, bandas 4G/5G, eSIM y bloqueo de operador. “Desbloqueado” debe confirmarse para Chile.</p></article>
         <article class="check-card"><span class="check-number">04</span><h3>Precio final</h3><p>Revisa despacho, impuestos si corresponde, accesorios incluidos y que el precio siga debajo de tu tope configurado al llegar al pago. Las ofertas pueden agotarse.</p></article>
+      </div>
+    </section>
+
+    <section class="section-wrap" aria-labelledby="duelo-cta-title">
+      <div class="fan-card">
+        <p class="fan-label">04 / DUELO DE RENDIMIENTO</p>
+        <h2 id="duelo-cta-title">Compará rendimiento en otra página<span class="heading-dot">.</span></h2>
+        <p>Pantalla, batería y carga, cámaras, actualizaciones, seguridad hasta, benchmark y precio local: el duelo completo vive en la subpágina de comparación.</p>
+        <a class="button button-ghost" href="comparacion.html">ABRIR COMPARADOR <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
