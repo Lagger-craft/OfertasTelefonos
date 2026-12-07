@@ -56,6 +56,13 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   URL validada por la allowlist única; las filas sin oferta válida siguen sin
   enlace.
 
+- **S12** — «ahora flata que tambien haga la verificacion si el producto esta
+  agotado o no. ya que no me sirve ver el precio si al entrar el producto esta
+  agotado»: las filas enlazadas del tablero verifican la disponibilidad real en
+  la tienda antes de que el usuario entre, y muestran un chip Disponible /
+  Agotado / Sin verificar con hora; la verificación es "unknown" honesto cuando
+  la tienda no lo permite, y no existe en la versión estática.
+
 ## Tasks
 
 - **T1** · S1,S2,S4 · inline · (commit: 500a018) — Reescribir `styles.css` con la
@@ -96,6 +103,15 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
 
 - **T15** · S11 · (commit: 53921be) — Enlaces de fila del tablero a la tienda
   de la oferta con allowlist única movida a `dashboard-core.js` y tests.
+
+- **T17** · S12 · (commit: f783f11) — Endpoint `GET /api/stock-check` en
+  `scripts/website_server.py` con guard SSRF (allowlist de hosts de salida,
+  https, redirects validados, timeout/tope de bytes, caché 15 min, throttle)
+  y parsers Shopify `.js` / JSON-LD + tests python.
+- **T18** · S12 · (commit: ced2cdb) — Chip de estado de stock en las filas
+  enlazadas del tablero (`script.js` + `styles.css` + pines de test).
+- **T19** · S12 · (commit: f783f11 + ced2cdb) — Suites + verificador independiente por
+  ítem de riesgo de seguridad + check live + commits.
 
 ## Log
 
@@ -172,3 +188,19 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   diario 2026-12-07 ya existe y el tablero lo prefiere (nota "snapshot del
   día"). RED 5 → GREEN `node --test` 75/75, `python3 -m unittest` 95/95.
   Commit `53921be`.
+- **L13** — Nueva petición del usuario, verbatim: «Funciona bien, ahora flata
+  que tambien haga la verificacion si el producto esta agotado o no. ya que no
+  me sirve ver el precio si al entrar el producto esta agotado.» → spec S12 y
+  tareas T17/T18/T19.
+- **L14** — Evidencia T17-T19: verificador independiente (gentle-ai-verify)
+  → 5/6 PASS +1 MEDIUM (lock global sostenido durante I/O de red) + 2 LOW
+  (`_http_get` sin revalidar, sin deadline total); corregido con locks
+  por-URL, reserva de slot de throttle bajo lock y revalidación/deadline en
+  `_http_get`. Hardening propio: 429 → `detail: rate_limited` + pausa global
+  de10 min sin I/O (regla del collector: nunca reintentar). Evidencia live:
+  host ajeno → 400 `host no permitido`; segundo call durante la pausa →5 ms
+  sin red; stores hoy devuelven `429 local_rate_limited` (ventana por las
+  corridas del collector) → chips muestran "Sin verificar" honesto con título
+  "Verificado HH:MM"; los estados Disponible/Agotado están cubiertos por
+  fixtures (Shopify variant + JSON-LD). Suites: `node --test`76/76,
+  `python3 -m unittest`123/123 (RED1 → GREEN). Commits `f783f11` + `ced2cdb`.
