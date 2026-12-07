@@ -49,6 +49,13 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   del Samsung del strip) y los datos se refrescan solos en la página mientras
   exista una captura más nueva, con la fecha a la vista y sin inventar precios.
 
+- **S11** — «Falta la opcion paraque al presionar encima del telefono que tenga
+  el precio me lleve a la web de donde esta ese producto con el precio
+  reflejado»: cada fila del tablero de precios con precio vigente es un enlace
+  que abre la página de la tienda de ESA oferta (mismo precio mostrado), con
+  URL validada por la allowlist única; las filas sin oferta válida siguen sin
+  enlace.
+
 ## Tasks
 
 - **T1** · S1,S2,S4 · inline · (commit: 500a018) — Reescribir `styles.css` con la
@@ -86,6 +93,9 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
 - **T13** · S10 · (commit: d07520e) — Tablero de precios de todos los
   modelos del catálogo en `index.html` con helper en `dashboard-core.js`,
   refresco automático de datos y sus tests.
+
+- **T15** · S11 · (commit: 53921be) — Enlaces de fila del tablero a la tienda
+  de la oferta con allowlist única movida a `dashboard-core.js` y tests.
 
 ## Log
 
@@ -150,3 +160,15 @@ concentra la comparación de rendimiento, manteniendo los enlaces vivos a tienda
   servía `script.js` viejo por heuristic caching → servidor local con
   `Cache-Control: no-cache` (c111c2a). RED 7 → GREEN `node --test` 72/72,
   `python3 -m unittest` 95/95. Commits `c111c2a` + `d07520e`.
+- **L11** — Nueva petición del usuario, verbatim: «Falta la opcion paraque al
+  presionar encima del telefono que tenga el precio me lleve a la web de donde
+  esta ese producto con el precio reflejado.» → spec S11 y tarea T15.
+- **L12** — Evidencia T15: allowlist única movida a `dashboard-core.js`
+  (`safeOfferUrl` exportado) con `comparison-page.js` delegando en función
+  literal; filas con oferta válida → `<a target="_blank" rel="noopener
+  noreferrer">` con ↗ (ej. Galaxy S23 $314.990 → reuse.cl, misma variante),
+  sin oferta → `<article>` "Sin oferta vigente". Los8 enlaces estáticos, los
+  pines de script.js y la semántica de la allowlist siguen verdes. El snapshot
+  diario 2026-12-07 ya existe y el tablero lo prefiere (nota "snapshot del
+  día"). RED 5 → GREEN `node --test` 75/75, `python3 -m unittest` 95/95.
+  Commit `53921be`.
