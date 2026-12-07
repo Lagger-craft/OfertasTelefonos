@@ -22,9 +22,9 @@
   const PENDING_PRICE = 'Sin precio cargado en esta vista';
   const UNTRACKED_PRICE = 'Sin seguimiento de precios en el snapshot';
 
-  // Truthful slot copy. T6 replaces these messages with the wired weekly/
-  // daily capture and live offer rows; until then the shell says what is
-  // and is not on screen. No digits: nothing here may look like a price.
+  // Truthful slot copy for the pre-wiring fallbacks; the T6 page module
+  // replaces the price slot/status at runtime with the weekly/daily source
+  // that is actually on screen. No digits: nothing here may look like a price.
   const EMPTY_SLOTS = {
     loading: 'Cargando el comparador del catálogo…',
     benchmark: 'Sin benchmarks verificados todavía: ninguna fuente fue confirmada para los modelos del catálogo.',
@@ -56,11 +56,29 @@
       : NO_SPEC;
   }
 
-  // Rows come from the T4 data API only, with no offers in T5: specs from
-  // COMPARISON_CATALOG, benchmark state from benchmarkEvidence() (never a
-  // score before T2 verifies a source) and a pending price column (T6).
-  function buildDuelRows(selectedIds) {
-    return data.comparisonRows(selectedIds, []);
+  // Price context set by comparison-page.js (T6): the renderer keeps the
+  // last wired source so picker toggles re-render rows without losing it.
+  let duelPrice = { offers: [], budget: null };
+
+  function setDuelPriceContext(context) {
+    const offers = context && Array.isArray(context.offers) ? context.offers : [];
+    const budget = context && context.budget && typeof context.budget === 'object'
+      ? context.budget : null;
+    duelPrice = { offers, budget };
+    return { ...duelPrice, offers: [...offers] };
+  }
+
+  function getDuelPriceContext() {
+    return { ...duelPrice, offers: [...duelPrice.offers] };
+  }
+
+  // Rows come from the T4 data API with the offers the T6 page module wired
+  // in (weekly capture by default, the selected day's snapshot when it is
+  // valid): specs from COMPARISON_CATALOG, the honest benchmark state (never
+  // a score before T2 verifies a source) and the local best price when one
+  // fits the buyer's bands.
+  function buildDuelRows(selectedIds, offers = [], budget = null) {
+    return data.comparisonRows(selectedIds, offers, budget);
   }
 
   function buildDuelCells(row) {
@@ -96,8 +114,12 @@
       {
         key: 'price',
         label: 'Precio local',
-        state: row.tracked ? 'pending' : 'missing',
-        text: row.tracked ? PENDING_PRICE : UNTRACKED_PRICE,
+        state: Number.isSafeInteger(row.best_price) && row.best_price > 0
+          ? 'ok'
+          : row.tracked ? 'pending' : 'missing',
+        text: Number.isSafeInteger(row.best_price) && row.best_price > 0
+          ? core.formatCLP(row.best_price)
+          : row.tracked ? PENDING_PRICE : UNTRACKED_PRICE,
       },
     ];
   }
@@ -108,11 +130,13 @@
       .map((input) => input.value);
   }
 
-  function renderDuelRows(doc) {
+  function renderDuelRows(doc, priceContext) {
+    if (priceContext !== undefined) setDuelPriceContext(priceContext);
     const tbody = doc.getElementById('duel-table-body');
     if (!tbody) return false;
     const picker = doc.getElementById('duel-picker');
-    const rows = buildDuelRows(picker ? selectedIdsFrom(picker) : null);
+    const rows = buildDuelRows(picker ? selectedIdsFrom(picker) : null,
+      duelPrice.offers, duelPrice.budget);
     tbody.replaceChildren();
     if (!rows.length) {
       const row = doc.createElement('tr');
@@ -181,6 +205,8 @@
     PENDING_PRICE,
     UNTRACKED_PRICE,
     EMPTY_SLOTS,
+    setDuelPriceContext,
+    getDuelPriceContext,
     buildPickerEntries,
     buildDuelRows,
     buildDuelCells,
