@@ -827,3 +827,21 @@ lines are guidance, not a cap. This document authorizes no delivery.
   **429** on repeated curl attempts with browser headers — bot
   throttling from the correct live host, not a broken link, so both
   URLs stay unchanged per S5. No URL was added or removed.
+- L44 (user-authorized publication): the user committed `design/` (bf9a645)
+  and authorized publishing. The provider review of the full 12-commit range
+  stopped with `lens_context_budget_exceeded` (terminal: reduce scope or D);
+  slice 1 (5c837cc..5417392, high tier, process_boundary in the collector)
+  ran with granted user consent and its two reviewers **approved** with two
+  informational follow-ups only (benchmark source URL scheme check before
+  T5 renders them as links; ISO-8601 validation for `collected_at`), but
+  the bound closure drifted (`binding-drift`: bound status resolves the
+  slice lineage as unrelated). The user then chose the provider's D option:
+  `gentle-ai review mode disable --scope clone` ran (receipt-driven
+  development: off, decided by clone_local) and publication followed
+  ordinary repository policy with explicit user authorization: fast-forward
+  merge `5c837cc..bf9a645` into `main` and push. Verified live: Pages build
+  `built` for commit `bf9a645`, https://lagger-craft.github.io/OfertasTelefonos/
+  returns **200** serving the duel shell (4 `duel-comparison` refs), zero
+  legacy `comparison-picker` refs, and `data/price-history.json` 200. The
+  two informational review follow-ups are later work, not part of this
+  feature. T1/T2 stay **blocked**; T3-T10 done; the branch record stands.
