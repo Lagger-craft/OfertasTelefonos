@@ -4,15 +4,15 @@
    so the section also renders if the base sheet changes. */
 
 .duel-shell {
-  --duel-panel: var(--panel, #20203b);
-  --duel-panel-light: var(--panel-light, #292947);
-  --duel-line: var(--line, #454565);
-  --duel-ink: var(--ink, #f6f3ff);
-  --duel-body: #cbc9dc;
-  --duel-muted: var(--muted, #aaa7c2);
-  --duel-mint: var(--mint, #a7f3d0);
-  --duel-yellow: var(--yellow, #ffe084);
-  --duel-violet: var(--violet, #b9a1ff);
+  --duel-panel: var(--panel, #171722);
+  --duel-panel-light: var(--panel-light, #1e1e2c);
+  --duel-line: var(--line, #2c2c42);
+  --duel-ink: var(--ink, #f2f2f7);
+  --duel-body: #c6c6d6;
+  --duel-muted: #9a9ab0;
+  --duel-mint: var(--mint, #4dd0e1);
+  --duel-yellow: var(--yellow, #fbbf24);
+  --duel-violet: var(--violet, #7c6cff);
   margin-top: 64px;
   margin-bottom: 72px;
 }
@@ -27,27 +27,27 @@
 .duel-chip:hover { border-color: var(--duel-mint); color: var(--duel-mint); }
 .duel-chip:has(input:focus-visible) { outline: 3px solid var(--duel-yellow); outline-offset: 3px; }
 .duel-chip input { width: 16px; height: 16px; margin: 0; accent-color: var(--duel-mint); }
-.duel-chip:has(input:checked) { border-color: var(--duel-mint); color: var(--duel-mint); box-shadow: 3px 3px 0 #0d0d1e; }
+.duel-chip:has(input:checked) { border-color: var(--duel-mint); color: var(--duel-mint); box-shadow: 3px 3px 0 rgba(0,0,0,.55); }
 
 /* --- duel cards (one panel per selected phone) ------------------------ */
 .duel-leader-summary { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--duel-violet);
-  background: #b9a1ff12; color: var(--duel-ink); font: 700 12px/1.5 var(--mono, 'DM Mono', monospace);
+  background: rgba(124,108,255,.12); color: var(--duel-ink); font: 700 12px/1.5 var(--mono, 'DM Mono', monospace);
   letter-spacing: .03em; }
 .duel-leader-summary[hidden] { display: none; }
 .duel-leader-summary[data-state="tie"] { border-style: dashed; color: var(--duel-yellow); }
 .duel-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; }
 .duel-card { min-width: 0; border: 1px solid var(--duel-line); border-top: 3px solid var(--duel-violet);
-  background: var(--duel-panel); box-shadow: 4px 4px 0 #0d0d1e; }
+  background: var(--duel-panel); box-shadow: 4px 4px 0 rgba(0,0,0,.55); }
 .duel-card-header { padding: 18px 18px 14px; border-bottom: 1px solid var(--duel-line); background: var(--duel-panel-light); }
 .duel-card-model { margin: 0; color: var(--duel-ink); font-size: 18px; letter-spacing: -.02em; }
 .duel-card-chip { margin: 7px 0 0; color: var(--duel-violet); font: 11px/1.6 var(--mono, 'DM Mono', monospace); }
 .duel-card-areas { margin: 0; padding: 6px 18px 14px; }
-.duel-card-area { padding: 12px 0; border-bottom: 1px solid #41415b; }
+.duel-card-area { padding: 12px 0; border-bottom: 1px solid #26263a; }
 .duel-card-area:last-child { border-bottom: 0; }
 .duel-card-area dt { margin: 0 0 6px; color: var(--duel-muted); font: 700 10px/1.4 var(--mono, 'DM Mono', monospace);
   letter-spacing: .08em; }
 .duel-card-area dd { margin: 0; color: var(--duel-body); font-size: 13.5px; line-height: 1.55; }
-.duel-cell-empty, .duel-cell-missing { display: inline-block; padding: 5px 9px; border: 1px dashed #8270ba; background: #b9a1ff0b;
+.duel-cell-empty, .duel-cell-missing { display: inline-block; padding: 5px 9px; border: 1px dashed rgba(124,108,255,.55); background: rgba(124,108,255,.08);
   color: var(--duel-yellow); font: 12px/1.5 var(--mono, 'DM Mono', monospace); }
 .duel-cell-pending { display: inline-block; padding: 5px 9px; border: 1px solid var(--duel-line);
   background: var(--duel-panel-light); color: var(--duel-muted); font: 12px/1.5 var(--mono, 'DM Mono', monospace); }
@@ -59,9 +59,9 @@
 .duel-slot { padding: 16px; border: 1px dashed var(--duel-line); background: var(--duel-panel-light); }
 .duel-slot h3 { margin: 0 0 6px; font-size: 15px; color: var(--duel-ink); }
 .duel-slot-state { margin: 0; color: var(--duel-muted); font-size: 13px; line-height: 1.6; }
-.duel-slot[data-state="empty"] { border-color: #8270ba; }
+.duel-slot[data-state="empty"] { border-color: rgba(124,108,255,.55); }
 .duel-slot[data-state="empty"] .duel-slot-state { color: var(--duel-yellow); }
-.duel-slot[data-state="ok"] { border-style: solid; background: #a7f3d014; }
+.duel-slot[data-state="ok"] { border-style: solid; background: rgba(77,208,225,.10); }
 .duel-slot[data-state="ok"] .duel-slot-state { color: var(--duel-mint); }
 
 /* --- narrow screens: stack the cards ---------------------------------- */
