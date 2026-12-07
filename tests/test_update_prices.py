@@ -1412,14 +1412,17 @@ class WorkflowAndDocsTests(unittest.TestCase):
         self.assertIn("no ofrece búsqueda en vivo", html)
         self.assertIn("data/price-history.json", html)
 
-    def test_comparison_picker_present_and_documented(self):
+    def test_duel_picker_present_and_documented(self):
         """T2 (S1/S2/S3): the static page lets the user pick which catalog
-        phones to compare, including the Motorola Edge 40."""
+        phones to compare, including the Motorola Edge 40. T9 (S12): the
+        picker is the duel shell's #duel-picker; the superseded legacy
+        comparison picker is retired."""
         html = (SITE_ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn('id="comparison-picker"', html)
-        self.assertIn('Elegí qué teléfonos comparar', html)
+        self.assertIn('id="duel-picker"', html)
+        self.assertIn('Elegí los teléfonos del duelo', html)
+        self.assertNotIn('id="comparison-picker"', html)
         readme = (SITE_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("comparison-picker", readme)
+        self.assertIn("duel-picker", readme)
         self.assertIn("Motorola Edge 40", readme)
 
     def test_data_file_is_valid_history(self):

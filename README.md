@@ -196,24 +196,25 @@ a fresh capture to `data/price-history.json` and re-renders the tables. It is
 a testing shortcut for the machine owner — nothing listens beyond
 127.0.0.1, and only one collection may run at a time.
 
-## Model comparison (selectable catalog)
+## Duel comparison (selectable catalog)
 
-The "Comparación de modelos" section renders a side-by-side table only for the
-phones you check in `#comparison-picker`. The catalog contains the four tracked
+The "Duelo entre familias" section is the site's comparison surface: it
+renders a side-by-side table only for the phones you check in `#duel-picker`.
+The catalog contains the four tracked
 Samsung models plus exactly the base **Motorola Edge 40**, **Edge 50** and
 **Edge 60** (no Pro/Fusion/Neo/Ultra variant is listed without source data).
 Tracked models are checked by
 
-default and their "best current price" comes from the latest snapshot. The
-base Edge generations are now searched by the collector, but this legacy
-table still shows the spec-only price cell "Sin seguimiento de precios en el
-snapshot" for the three Edge rows; the new duel section below renders
-collected Edge offers as soon as a capture contains them inside the budget
-bands. Their security window reads "Sin dato confirmado"
+default. The base Edge generations are searched by the collector and the
+duel section renders collected Edge offers as soon as a capture contains
+them inside the budget bands. Their security window reads "Sin dato
+confirmado"
 (Motorola publishes no dated security pledge for these units) and the Edge 50
 and Edge 60 chips/battery read "Sin dato" because no spec sheet source has
 been verified yet. Selections are pure client-side state: no extra network
-calls, nothing persisted.
+calls, nothing persisted. (T9, S12: the superseded legacy offer tabs and
+the old model-comparison table were retired; the weekly history charts,
+the budget strip and the live-search button remain.)
 
 ## GitHub Pages
 
@@ -379,8 +380,9 @@ the catalog/band offer selection (`selectLocalOffers`), and the offer rows
 themselves. It also keeps:
 
 - `safeOfferUrl(offer)` / `sourceLabel(source)` are the single copy of the
-  existing retailer allowlist, shared by the duel shell and the legacy table
-  (`script.js` consumes `globalThis.S23ComparisonPage`): https only, the
+  existing retailer allowlist, used by every offer row the duel shell
+  renders (T9, S12: the legacy table is retired, so `script.js` keeps no
+  copy): https only, the
   target host must belong to the offer's source host, no credentials or
   port, and a rejected URL renders as "Enlace no disponible" — never as a
   raw link. The eight live search URLs in the fan-out section are unchanged.

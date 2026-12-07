@@ -498,23 +498,25 @@ test('duel shell ships truthful empty benchmark and price slots, no invented num
   assert.match(section, /Sin precio cargado en esta vista/);
 });
 
-test('legacy dashboard anchors, charts and collector ids survive the hybrid step', () => {
+test('preserved anchors, charts and collector ids survive the T9 retirement', () => {
   const html = pageHtml();
-  const legacyIds = [
-    'inicio', 'ofertas', 'historial', 'procesadores', 'guia', 'mas-ofertas',
-    'run-search', 'run-search-status', 'comparison-picker', 'model-comparison',
-    'model-comparison-body', 'offers-fe', 'offers-s23', 'offers-s23-plus',
-    'offers-s24-fe', 'trend-chart', 'histogram-chart', 'price-update-status',
-    'tab-fe', 'panel-fe', 'pages-note', 'price-advice',
+  const preservedIds = [
+    'inicio', 'historial', 'duel-comparison', 'guia', 'mas-ofertas',
+    'run-search', 'run-search-status', 'trend-chart', 'histogram-chart',
+    'price-update-status', 'pages-note',
   ];
-  for (const id of legacyIds) {
-    assert.ok(html.includes(`id="${id}"`), `legacy id missing: ${id}`);
+  for (const id of preservedIds) {
+    assert.ok(html.includes(`id="${id}"`), `preserved id missing: ${id}`);
   }
-  assert.match(html, /role="tablist"/);
-  assert.match(html, /href="#ofertas"/);
+  // The superseded legacy panels are gone, not renamed.
+  for (const removed of ['ofertas', 'procesadores', 'comparison-picker',
+    'model-comparison', 'offers-fe', 'tab-fe', 'panel-fe', 'price-advice']) {
+    assert.ok(!html.includes(`id="${removed}"`), `superseded id still present: ${removed}`);
+  }
+  assert.match(html, /href="#duel-comparison"/);
   assert.match(html, /data\/price-history\.json/);
   assert.match(html, /no ofrece búsqueda en vivo/);
-  // The new assets are added, the legacy stylesheet/script links stay.
+  // The comparison assets stay linked after the retirement.
   assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
   assert.match(html, /<script src="script\.js" defer><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="comparison\.css">/);
@@ -725,13 +727,14 @@ test('live offer links reuse the single existing allowlist and the eight live se
     'https://reacondi.cl/en/galaxy-s23-fe/',
     'https://ofertitas.cl/',
   ]);
-  // One allowlist: script.js consumes the shared helper instead of keeping a
-  // second copy of the host table.
+  // One allowlist: after the T9 retirement the offer rows are rendered only
+  // by comparison-page.js from its shared host table; script.js keeps no copy
+  // and renders no offer tables.
   const script = readProjectFile('script.js');
-  assert.match(script, /S23ComparisonPage/);
-  assert.match(script, /safeOfferUrl\(offer\)/);
-  assert.doesNotMatch(script, /function safeOfferUrl/);
+  assert.doesNotMatch(script, /safeOfferUrl/);
   assert.doesNotMatch(script, /reusecl\.myshopify\.com/);
+  const pageModule = readProjectFile('comparison-page.js');
+  assert.match(pageModule, /function safeOfferUrl/);
 });
 
 test('benchmark cells stay no-source while local prices are wired into the duel', () => {

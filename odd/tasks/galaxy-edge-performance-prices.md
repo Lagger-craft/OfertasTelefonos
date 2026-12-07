@@ -61,9 +61,9 @@ Branch: `feature/phone-comparison-redesign` (based on `c97f27680bad2e0eab3191dca
 | T4  | S1, S3, S4, S6, S7 | T3 (done)                                      | ~120                  | done |
 | T5  | S1, S5, S9, S10, S12 | T4                                             | ~200-300              | done |
 | T6  | S1, S4, S6, S7 | T5                                        | ~150-250              | done |
-| T7  | S4, S5, S6, S7, S12 | T6 (done)                                | ~150-250              | in_progress |
-| T8  | S1, S3, S4, S5, S6, S7, S12 | T7                                         | ~150-250              | pending |
-| T9  | S1, S5, S9, S12 | T8                                         | ~200-300              | pending |
+| T7  | S4, S5, S6, S7, S12 | T6 (done)                                | ~150-250              | done |
+| T8  | S1, S3, S4, S5, S6, S7, S12 | T7 (done)                                  | ~150-250              | done |
+| T9  | S1, S5, S9, S12 | T8 (done)                                   | ~200-300              | in_progress |
 | T10 | S5, S9, S12 | T9                                          | ~100-200              | pending |
 
 Sequential dependencies: **T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10**; T4 is **done** for its
@@ -84,11 +84,13 @@ T1 stays blocked only on the unavailable canvas (the selected
 `nativeRisk=medium`, `reviewDue=false`, `reviewDueReason=under_budget` — no
 review capture was due on parent `6ed96690ae5b88d97d66a1afa854876b137a9d61`;
 see L36/L37); T7 is in_progress as the standalone page-controller
-component: the uncommitted T7 draft holds both the page module and the
-shell wiring, and T7 separates `comparison-page.js` plus its isolated test
-file before T8 integrates it (L38); T8 stays pending to wire that
-controller into the hybrid shell (index script order, date control, price
-and offer rows, legacy safeOfferUrl delegation, README, L38); T9 stays
+component: its page module and isolated tests are committed as
+`e21f87bb84d2d3b32f818db00dad7e1c1b6e977c`, pending the native assess
+(L41); T8 stays pending to wire that controller into the hybrid shell
+(index script order, date control, price and offer rows, legacy
+safeOfferUrl delegation, README, L38) — its shell integration is the
+separate uncommitted draft in `index.html`, `script.js`, `README.md` and
+`tests/dashboard-core.test.cjs` (L41); T9 stays
 pending until T8's wiring is verified,
 so the temporary hybrid UI is retired only after that verification; T10
 stays pending as the follow-up asset cleanup that runs only after
@@ -184,7 +186,7 @@ commits.
   `reviewDueReason=under_budget`, so no review capture was due (L36).
 - **T7 — standalone page-controller component (replanned unit of L38)**:
   extract the standalone modular `comparison-page.js` page
-  controller/data-state component from the uncommitted T7 draft: it
+  controller/data-state component from the combined T7 draft: it
   consumes the committed T6 `comparison-price-data.js` adapter (no
   duplicated weekly/daily path, loading or validation logic), keeps the
   presentation layer the shell will render — the honest
@@ -197,10 +199,12 @@ commits.
   index script tag/order, the date control and the price/offer row
   rendering belong to T8. T2 stays blocked, so no numeric benchmark value
   is added; the collector, the weekly/daily history and the live links
-  stay untouched (S4/S5/S6/S7/S12). The current T7 draft contains both the
-  page module and the shell wiring; **T7 separates the module and its
-  tests before T8 integrates them**, that draft is **not committed**, and
-  **no T7 outcome is claimed** until that slice lands. **Risk: item 2 (the
+  stay untouched (S4/S5/S6/S7/S12). The T7 draft contained both the page
+  module and the shell wiring; **T7 separated the module and its tests
+  before T8 integrates them**: the T7 slice is now committed, while the
+  integration draft (index script/order, date control, price/offer rows,
+  legacy `safeOfferUrl` delegation, README and the eight-URL tests) stays
+  separate and uncommitted for T8. **Risk: item 2 (the
   shared retailer URL allowlist is a trust boundary)** — the allowlist/URL
   validation is moved once and reused by both the new duel links and the
   legacy table links; the isolated T7 test file pins `safeOfferUrl`
@@ -209,12 +213,16 @@ commits.
   assertions belong to the separate T8 integration scope
   (`tests/dashboard-core.test.cjs`, not yet committed), and no trusted host
   was added. On `feature/phone-comparison-redesign` in its own bounded
-  commit after T6. Est. ~150-250 authored changed lines (advisory).
-  Depends on: T6 (done). Status: **in_progress** — the T7 code and tests
-  are complete but remain uncommitted, pending the ODD work-unit commit and
-  the native assess; the separate independent verifier required by the
-  named Risk item 2 ran with no blockers and Risk item 2 met (advisory
-  recorded in L40), and no review approval is recorded or implied.
+  commit after T6: ODD work-unit commit
+  `e21f87bb84d2d3b32f818db00dad7e1c1b6e977c` (parent
+  `5841372ec9d20acad1abc56f3e7a2b906ead2010`; 727 authored changed lines,
+  715 additions + 12 deletions; see L41). Est. ~150-250 authored changed
+  lines (advisory). Depends on: T6 (done). Status: **in_progress** —
+  pending the native assess of the committed slice; **no native approval
+  is claimed**. The independent verifier required by the named Risk item 2
+  ran with no blockers and Risk item 2 met (advisory in L40); T8/T9/T10
+  stay pending and the uncommitted integration draft remains separate
+  (L41).
 - **T8 — wire the page controller into the hybrid shell (staged wiring
   unit of L38)**: integrate the T7 page controller into the T5 comparison
   shell: the `index.html` script tag and load order (adapter before page,
@@ -712,4 +720,57 @@ lines are guidance, not a cap. This document authorizes no delivery.
   T8/T9/T10 **pending**, the branch stays
   `feature/phone-comparison-redesign` (L22), and every earlier spec, quote,
   log entry and commit record stands as written. The Engram mirror remains
+  unavailable/pending; no retry.
+- L41 (T7 work-unit commit; native assess pending): `e21f87bb84d2d3b32f818db00dad7e1c1b6e977c`
+  is the T7 ODD work-unit commit on `feature/phone-comparison-redesign`,
+  whose parent is `5841372ec9d20acad1abc56f3e7a2b906ead2010`; it contains
+  **727 authored changed lines** — 715 additions + 12 deletions across
+  `comparison-page.js`, `comparison-ui.js` and
+  `tests/comparison-page.test.cjs` — against the ~150-250-line T7
+  forecast, **above the ~400-line advisory**, which stays guidance and not
+  a hard cap (L10): the adapter-consuming page controller, the shared URL
+  trust boundary and the thorough isolated tests form one coherent unit.
+  Evidence on this slice: the parent ran `node --test tests/*.test.cjs`
+  observing **53 tests, 53 pass, 0 fail**; the full Python suite
+  `python3 -m unittest discover -s tests -v` ran **95 tests, OK**; the
+  independent verifier ran `node --test tests/comparison-page.test.cjs`
+  observing **6/6**, with **no blockers and Risk item 2 met**, carrying its
+  `sourceLabel` advisory (catch fallback rendered as `textContent`, no href
+  exposure; L40); and `git diff --check` was clean. A visual check is
+  **unavailable** in this context, so no visual verification is claimed.
+  **No native review capture has run yet** on this slice: T7 stays
+  **in_progress** pending the native assess of the committed candidate, and
+  **no native approval is claimed**. T8/T9/T10 stay **pending**, and the
+  uncommitted integration draft remains separate from this commit. L1-L40
+  and all prior statuses stand as written except the T7 detail above:
+  T1/T2 **blocked** (L13/L16), T3 **done** with its user-abandoned,
+  explicitly not-approved native review (L23), T4/T5/T6 **done**
+  (L27/L33/L36/L37), the branch stays `feature/phone-comparison-redesign`
+  (L22). The Engram mirror remains unavailable/pending; no retry.
+- L41 (user instruction: changes first, URL review last; T7 committed; T8
+  committed; T9 in_progress): the user said verbatim "podemos hacer los
+  cambios y al final hacer las revisiones de las urls porfavor" — work
+  units proceed now and the URL review (shared `safeOfferUrl` allowlist
+  plus the eight static live-search URLs) runs once at the end, after
+  T9/T10. T7 is **done** for its implementation outcome: commit
+  `e21f87b` carries `comparison-page.js`, `comparison-ui.js` and
+  `tests/comparison-page.test.cjs` exactly as the L40 surfaces named; the
+  independent-verifier evidence of L39/L40 stands. T8 is **done** for its
+  implementation outcome: commit `ba528a6` wires the controller into the
+  hybrid shell (script order, `#duel-date` control, `#duel-offers` table,
+  legacy `sourceLabel`/`safeOfferUrl` delegation to the shared page
+  module, README test invocations) and carries the T8 integration tests
+  including the eight static live-search URL assertions; observed checks
+  on the committed tree: `node --test tests/*.test.cjs` **53 tests, 53
+  pass, 0 fail**, `python3 -m unittest discover -s tests` **OK**. Before
+  the T8 commit the index comment's T-numbering was corrected (the panel
+  retirement is T9, per the L38 renumbering). T9 is **in_progress**:
+  retire the superseded legacy panels per S12 while preserving the local
+  collector, weekly/daily history and live retailer links. No native
+  review capture has run on T7/T8; native assess is deferred to the end of
+  this authorized change batch, before any publication. T1/T2 stay
+  **blocked** (L13/L16), T3 stays done with its user-abandoned,
+  explicitly not-approved native review (L23), T4/T5/T6 **done**
+  (L27/L33/L36/L37), the branch stays
+  `feature/phone-comparison-redesign` (L22). The Engram mirror remains
   unavailable/pending; no retry.
