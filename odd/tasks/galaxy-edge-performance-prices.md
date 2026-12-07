@@ -64,7 +64,7 @@ Branch: `feature/phone-comparison-redesign` (based on `c97f27680bad2e0eab3191dca
 | T7  | S4, S5, S6, S7, S12 | T6 (done)                                | ~150-250              | done |
 | T8  | S1, S3, S4, S5, S6, S7, S12 | T7 (done)                                  | ~150-250              | done |
 | T9  | S1, S5, S9, S12 | T8 (done)                                   | ~200-300              | in_progress |
-| T10 | S5, S9, S12 | T9                                          | ~100-200              | pending |
+| T10 | S5, S9, S12 | T9 (done)                                   | ~100-200              | done |
 
 Sequential dependencies: **T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10**; T4 is **done** for its
 implementation outcome (commit `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4`,
@@ -774,3 +774,56 @@ lines are guidance, not a cap. This document authorizes no delivery.
   (L27/L33/L36/L37), the branch stays
   `feature/phone-comparison-redesign` (L22). The Engram mirror remains
   unavailable/pending; no retry.
+- L42 (T9 done at commit `a5c7c38`; T10 done as a verified no-op cleanup;
+  URL review next): T9 is **done** for its implementation outcome: commit
+  `a5c7c38` (−545/+140) removes the superseded `#ofertas` offer tabs, the
+  `#procesadores` legacy comparison section and the recommendation panel;
+  the duel shell becomes the comparison surface with renumbered section
+  eyebrows (historial 01, duel 02, fanout 03, guide 04) and nav/hero links
+  retargeted to `#duel-comparison`. Preserved per S12: the weekly history
+  charts, the budget strip (`#strip-*`, `#best-*-price`,
+  `#price-update-status`), the local live-search button, the fan-out live
+  retailer links and the daily snapshot control. `script.js` keeps only
+  the shared helpers, strip summary, charts and live search; the offer
+  rows and the allowlist delegation moved out, so the shared
+  `safeOfferUrl`/`sourceLabel` copy lives only in `comparison-page.js`.
+  Dead legacy CSS (tabs, deal panels, chip cards, bench note,
+  recommendation, comparison picker/table, `panel-in`) and its
+  media-query branches were removed. Tests updated: the anchor test pins
+  the retirement (preserved ids present, superseded ids absent), the
+  eight-URL test now asserts `script.js` holds no `safeOfferUrl` copy,
+  and the Python picker test pins `#duel-picker`. Observed checks on the
+  committed tree: `node --test tests/*.test.cjs` **53 tests, 53 pass, 0
+  fail**; `python3 -m unittest discover -s tests` **95 tests OK**;
+  `git diff --check` clean. Risk: item 6 considered — the suite pins the
+  removal, the preserved anchors and every live URL, so **Risk: none**
+  is recorded for this unit. T10 is **done** as a verified no-op
+  cleanup: the public-reference check found every root JS/CSS asset
+  referenced by `index.html`, no dangling references to the removed ids
+  in scripts/collector/README, and the only export without a production
+  consumer (`processorFor`, `updateMonthsLeft`) keeps its unit tests and
+  catalog data (`MODEL_SPECS`/`MODEL_UPDATE_SUPPORT` feed the live
+  `COMPARISON_CATALOG`), so pruning it would weaken pinned coverage
+  ahead of T2 — exports stay. `design/` stays untracked pending the
+  user's publish decision. Next per the user's instruction: the final
+  URL review (allowlist + eight static live-search URLs), then native
+  assess of the batch before any publication. T1/T2 stay **blocked**
+  (L13/L16), T3 stays done with its user-abandoned, explicitly
+  not-approved native review (L23), T4-T8 **done**, the branch stays
+  `feature/phone-comparison-redesign` (L22). The Engram mirror remains
+  unavailable/pending; no retry.
+- L43 (final URL review requested by the user, verbatim in L41; passed
+  with two bot-throttle advisories): the shared `safeOfferUrl` allowlist
+  in `comparison-page.js` was re-read in full: https-only, per-source
+  host allowlists (reuse/bodega/dlphone/comprala with their Shopify
+  aliases), same-host fallback for unlisted sources, credentials, port
+  and non-https rejected, `catch` returns `null` and a rejected URL
+  renders as "Enlace no disponible" — no change needed, and both test
+  suites pin it. The eight static live-search fan-out URLs are
+  byte-identical to the retained set (pinned by
+  `tests/dashboard-core.test.cjs`). Live HTTP check: Falabella,
+  Movistar, SmartDeal, Reacondi (S23 and S23 FE) and Ofertitas
+  returned **200**; Reuse Chile and Bodega Oportunidades returned
+  **429** on repeated curl attempts with browser headers — bot
+  throttling from the correct live host, not a broken link, so both
+  URLs stay unchanged per S5. No URL was added or removed.
