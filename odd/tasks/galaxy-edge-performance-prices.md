@@ -42,7 +42,14 @@ Branch: `feature/phone-comparison-redesign` (based on `c97f27680bad2e0eab3191dca
   `feature/phone-comparison-redesign` (based on
   `c97f27680bad2e0eab3191dcaf3326a6cb10fb80`) in reviewable smaller work
   units with separate bounded commits; around-400-line slices are advisory,
-  not a cap.
+  not a cap. The final visible UI still replaces all panels while preserving
+  the local collector, weekly/daily history and the live retailer links; how
+  it ships is staged: implementation runs through sequential bounded units
+  that add the new comparison shell alongside the old dashboard (a temporary
+  hybrid UI on `feature/phone-comparison-redesign` only — that transitional
+  state is never published, consistent with S8), and the superseded panels,
+  styles and script logic are removed in a later unit once the new shell is
+  verified.
 
 ## Tasks
 
@@ -51,16 +58,34 @@ Branch: `feature/phone-comparison-redesign` (based on `c97f27680bad2e0eab3191dca
 | T1  | S1, S10      | —                                             | ~60                   | blocked |
 | T2  | S1, S2, S3   | —                                             | ~100                  | blocked |
 | T3  | S1, S4, S6, S7, S9 | —                                             | ~120                  | done |
-| T4  | S1, S3, S4, S6, S7 | T3 (done)                                      | ~120                  | in_progress |
-| T5  | S1, S5, S9, S10, S12 | T4                                             | ~120                  | pending |
+| T4  | S1, S3, S4, S6, S7 | T3 (done)                                      | ~120                  | done |
+| T5  | S1, S5, S9, S10, S12 | T4                                             | ~200-300              | done |
+| T6  | S1, S4, S6, S7 | T5                                        | ~150-250              | in_progress |
+| T7  | S1, S3, S4, S5, S6, S7, S12 | T6                                        | ~200-300              | pending |
+| T8  | S1, S5, S9, S12 | T7                                         | ~200-300              | pending |
+| T9  | S5, S9, S12 | T8                                          | ~100-200              | pending |
 
-Sequential dependencies: **T4 -> T5**; T3's code/tests outcome is done (see
+Sequential dependencies: **T4 -> T5 -> T6 -> T7 -> T8 -> T9**; T4 is **done** for its
+implementation outcome (commit `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4`,
+native assess `risk=medium`, `reviewDue=false`, `reviewDueReason=under_budget`
+— no review capture was due; see L27); T5 is **done** for its implementation
+outcome (commit `558d5e701521e55649e0f6a23c7d2c6dbf947f6d`, native assess
+`risk=medium`, `nativeRisk=medium`, `reviewDue=false`,
+`reviewDueReason=under_budget` — no review capture due, no approval claimed;
+see L33); T3's code/tests outcome is done (see
 L19, L23, L24) with native review of `c97f276` abandoned by the user, not
 approved; T2 stays blocked on unavailable benchmark sources and decoupled
 (see L16/L17) — benchmark values remain absent until T2 source evidence is
-available; T1 stays blocked only on the unavailable canvas (the selected
-`01-duel-split` remains). T4 and T5 run on `feature/phone-comparison-redesign`
-as separate bounded commits.
+available, and T2 does not block the empty/no-source rendering owned by T7;
+T1 stays blocked only on the unavailable canvas (the selected
+`01-duel-split` remains); T6 is in_progress on the price-source adapter
+(L33/L34/L35); T7 stays pending until T6's adapter lands, so the shell is
+wired only after that unit; T8 stays pending until T7's wiring is verified,
+so the temporary hybrid UI is retired only after that verification; T9
+stays pending as the follow-up asset cleanup that runs only after
+public-reference checks show no other consumers (L34). T4, T5, T6, T7, T8
+and T9 run on `feature/phone-comparison-redesign` as separate bounded
+commits.
 
 - **T1 — design-system sync + three comparison-focused visual alternatives**:
   sync with the project design system and author three comparison-focused
@@ -98,15 +123,89 @@ as separate bounded commits.
   separate bounded commit from T5. Verify with `node --test
   tests/dashboard-core.test.cjs` and `python3 -m unittest discover -s tests
   -v`. Est. ~120 authored changed lines (advisory). Depends on: T3 (done).
-  Status: **in_progress**.
-- **T5 — rebuild all visible UI and retire superseded panels**: rebuild the
-  entire visible site using the selected `01-duel-split` design per `Toda la
-  interfaz visible`, retiring only superseded visible UI panels while
-  preserving the local collector, weekly/daily history, and live retailer
-  links; no data or collector behavior is removed. On
-  `feature/phone-comparison-redesign` in its own bounded commit after T4.
-  Est. ~120 authored changed lines (advisory). Depends on: T4. Status:
-  **pending**.
+  ODD work-unit commit `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4` (590
+  authored changed lines; see L26/L27). Status: **done** for the
+  implementation outcome — the native assess on parent
+  `c97f27680bad2e0eab3191dcaf3326a6cb10fb80` returned `risk=medium`,
+  `reviewDue=false`, `reviewDueReason=under_budget`, so no review capture was
+  due (L27).
+- **T5 — comparison shell/module added alongside the old dashboard (staged
+  unit 1 of L29)**: add the modular comparison-first page shell/layout and
+  its module using the selected `01-duel-split` design, with responsive and
+  accessibility behavior, **alongside the existing dashboard, whose old UI
+  behavior is preserved unchanged as the temporary hybrid state**; the old
+  panels are not removed in this unit. Preserve the local collector,
+  weekly/daily history and live retailer links — no data or collector
+  behavior is removed, and the hybrid state is never published. Wiring
+  local prices, benchmark states and links into the new shell belongs to
+  T7 (on top of the T6 price-source adapter, L35); retiring the superseded
+  panels belongs to T8 and pruning their obsolete script/style assets
+  belongs to T9. On `feature/phone-comparison-redesign` in its own bounded
+  commit after T4. ODD work-unit commit `558d5e701521e55649e0f6a23c7d2c6dbf947f6d`
+  (430 authored changed lines; see L31). Est. ~200-300 authored changed lines (advisory).
+  Depends on: T4 (done). Status: **done** for the hybrid shell outcome —
+  the native assess on that committed candidate returned `risk=medium`,
+  `nativeRisk=medium`, `reviewDue=false`, `reviewDueReason=under_budget`,
+  so no review capture was due and no review approval is recorded or implied
+  (L32/L33).
+- **T6 — modular weekly/daily price source adapter + date-path loader
+  (replanned unit of L35)**: build the modular price-source adapter the
+  comparison shell will consume: read the weekly `data/price-history.json`
+  and resolve the user-selected daily
+  `data/daily-snapshots/YYYY-MM-DD.json` reference through a date/path
+  loader (`YYYY-MM-DD` validation to the direct dated file — **no
+  manifest**, because GitHub Pages cannot enumerate directories; decision
+  recorded in L34), validate absent/malformed daily snapshots through the
+  T4 `readDailySnapshot` reader (honest no-data result, never partial or
+  invented data), and select the honest price source with its
+  loading/absent/invalid/error states — the weekly capture stays the
+  default local-price source when no valid daily file exists — exposing the
+  selected day's collection timestamp as data the shell can render. No DOM
+  wiring in this unit; the daily file stays an immutable, read-only
+  repository reference and the collector/weekly-history schema is untouched
+  (S4/S6/S7/S9). Adapter tests and docs are included. On
+  `feature/phone-comparison-redesign` in its own bounded commit after T5.
+  Est. ~150-250 authored changed lines (advisory). Depends on: T5 (done).
+  Status: **in_progress** — partitioned from the observed ~920-line
+  combined draft before any commit (L35).
+- **T7 — wire the adapter into the comparison shell (staged wiring unit of
+  L35)**: wire the T6 adapter into the T5 comparison shell: the
+  **user-selectable date input that defaults to the current local date**,
+  the rendered weekly/daily price source including the selected day's
+  collection timestamp, the retained live retailer offer rows through the
+  existing `safeOfferUrl` allowlist with the current live URLs preserved
+  exactly as they are (S5 — no broadened hosts, no removed offers, no raw
+  unsafe URLs), and the empty/source-aware benchmark cells that stay empty
+  while T2 is blocked (unverified/no-source states only, never a numeric
+  benchmark value; T2's absence does not block this rendering). Absent,
+  malformed or failed snapshots fall back through the T6 adapter's honest
+  states; the legacy dashboard keeps behaving unchanged during the hybrid
+  phase and the existing UI tests/contracts stay green (S1/S3/S4/S5/S6/S7/S12).
+  Weekly/daily content, tests and docs are included in this unit. On
+  `feature/phone-comparison-redesign` in its own bounded commit after T6.
+  Est. ~200-300 authored changed lines (advisory). Depends on: T6
+  (in_progress). Status: **pending**.
+- **T8 — retire superseded visible markup and its styles (staged cleanup
+  unit; renumbered by L35)**: after the new comparison shell is verified
+  with T7's wiring in place, delete only the superseded visible dashboard
+  markup and the styles that served it; the local collector, the weekly/
+  daily history files and the allowlisted live retailer links stay
+  untouched, so no data or collector behavior is removed (S5/S9/S12).
+  Removing the obsolete frontend JS/CSS assets themselves belongs to T9
+  (L34/L35). Each staged unit is its own bounded commit and the hybrid
+  transitional UI must never be published. On
+  `feature/phone-comparison-redesign` in its own bounded commit after T7.
+  Est. ~200-300 authored changed lines (advisory, mostly deletions).
+  Depends on: T7 (pending). Status: **pending**.
+- **T9 — remove obsolete frontend JS/CSS assets (final cleanup unit;
+  renumbered by L35)**: a separate cleanup unit that removes obsolete
+  frontend JS/CSS assets **only after public-reference checks prove they
+  have no other consumers** (page markup, docs and served-page references
+  checked first); it must never delete the collector, the weekly/daily
+  history data or the allowlisted live retailer URLs (S4/S5/S9), and it
+  ships as its own bounded commit on `feature/phone-comparison-redesign`
+  after T8. Est. ~100-200 authored changed lines (advisory, mostly
+  deletions). Depends on: T8 (pending). Status: **pending**.
 
 Line estimates are authored changed lines and advisory only: tasks around 400
 lines are guidance, not a cap. This document authorizes no delivery.
@@ -225,3 +324,224 @@ lines are guidance, not a cap. This document authorizes no delivery.
   T3 stays done with the user-directed native review abandonment caveat
   (L23), T5 stays pending. The Engram mirror remains unavailable/pending;
   not retried.
+- L26 (T4 commit): `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4` is the
+  separate T4 slice on `feature/phone-comparison-redesign`, whose parent is
+  the T3 slice `c97f27680bad2e0eab3191dcaf3326a6cb10fb80` (L19); it contains
+  590 authored changed lines (560 additions + 30 deletions, the task log
+  included), exceeding the ~400-line advisory because modular comparison
+  data/snapshot parsing, tests and docs are one coherent unit — the forecast
+  is advisory, not a hard cap. Evidence on that slice: parent Node
+  spot-check `node --test tests/dashboard-core.test.cjs` observed 30 tests,
+  30 pass, 0 fail; the writer reports `python3 -m unittest discover -s tests
+  -v` ran 95/95 OK; `git diff --check` passed. T4 remains **in_progress**
+  pending the native assess of committed candidate
+  `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4`. T1/T2 stay **blocked**, T3
+  stays **done** with the explicit caveat that its native review was
+  abandoned by the user and not approved (L23), and T5 stays **pending**.
+  The Engram mirror remains unavailable/pending; not retried.
+- L27 (T4 done / native assess not due): T4 is **done** for its
+  implementation outcome at ODD work-unit commit
+  `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4` on
+  `feature/phone-comparison-redesign` (L26). The native assess on parent
+  `c97f27680bad2e0eab3191dcaf3326a6cb10fb80` returned `risk=medium`,
+  `reviewDue=false`, `reviewDueReason=under_budget` — under budget, so no
+  review capture was due; no review approval is recorded or implied. Observed
+  tests on this slice: the parent ran `node --test
+  tests/dashboard-core.test.cjs` observing **30 tests, 30 pass, 0 fail**;
+  the writer reports `python3 -m unittest discover -s tests -v` ran **95/95
+  OK**; `git diff --check` was clean. T3 stays **done** with the
+  user-directed abandon of its high-risk native review, explicitly **not
+  approved** (L23); T1/T2 stay **blocked**; T5 moves to **in_progress** and
+  T6 is added **pending** (L28). The Engram mirror remains
+  unavailable/pending; not retried.
+- L28 (T5/T6 split for bounded review): following the user's `revisiones
+  acotadas` direction (L20/L21), the former all-visible-UI T5 is split into
+  two sequential bounded work units, each its own reviewable commit. **T5
+  (in_progress)** rebuilds the modular comparison-first page shell/layout
+  with the selected `01-duel-split`, plus responsive/accessibility behavior,
+  retiring only superseded visible UI panels while preserving the local
+  collector, weekly/daily history and live retailer links. **T6 (pending)**
+  wires the local weekly/daily prices, the source-aware benchmark
+  states/empty cells (no numeric benchmark values until T2's sources are
+  verified) and the retained live retailer links into that shell, with
+  tests/docs. Dependencies are **T4 -> T5 -> T6**; T5 and T6 are each
+  estimated at ~200-300 authored changed lines (advisory only — not a cap
+  and not a delivery authorization). T2 stays **blocked** but does not block
+  the empty/no-source rendering owned by T6; T1's canvas stays **blocked**
+  while `01-duel-split` remains the selected artboard; no approval beyond
+  L23's explicit non-approval is recorded anywhere. The Engram mirror
+  remains unavailable/pending; not retried.
+- L29 (selected option, verbatim — staged reviews with a temporary
+  transition; supersedes the two-unit split recorded in L28): the human's
+  decision, exact label `Revisiones escalonadas con transición temporal`,
+  exact option description `Candidatos más chicos; agrega código puente que
+  se retira en un commit posterior y deja un estado híbrido intermedio.`.
+  The remaining UI work therefore ships as three sequential bounded commits
+  on `feature/phone-comparison-redesign` (dependencies **T4 -> T5 -> T6 ->
+  T7**): **T5 (in_progress)** adds the comparison shell/module alongside the
+  old dashboard while the old UI keeps behaving exactly as before (the
+  temporary hybrid state), **T6 (pending)** wires the local weekly/daily
+  prices, the source-aware benchmark/no-data states and the retained live
+  retailer links into the new shell, and **T7 (pending)** removes the
+  superseded visible panels and their obsolete styles/script logic only
+  after the new shell is verified. The final visible UI still replaces all
+  panels while preserving the local collector, weekly/daily history and the
+  live retailer links (S12/L21); each staged unit is its own bounded commit
+  and carries its tests/docs, and the hybrid transitional UI exists only on
+  the unpushed `feature/phone-comparison-redesign` branch — it is never
+  published (S8: no automatic pushes). Estimates stay advisory (~200-300
+  authored changed lines each, not a cap and not a delivery authorization).
+  Statuses are unchanged elsewhere: T1 stays **blocked** on the unavailable
+  canvas (`01-duel-split` still selected), T2 stays **blocked** on missing
+  benchmark source evidence (L16), T3 stays **done** with its user-abandoned,
+  explicitly not-approved native review (L23), and T4 stays **done** with
+  its native assess not due/under budget (L27). The Engram mirror remains
+  unavailable/pending; not retried.
+- L30 (T5 replanning incident / workspace reset record): the first T5 draft
+  was a single combined full-shell change of about **1,800 authored lines**
+  (shell markup, styles, module, rewritten script, tests and docs at once),
+  which did not fit the bounded-review strategy (L20/L21/L29, ~400-line
+  advisory slices). Before reimplementation, the parent made a validated
+  backup under the session `TMPDIR`: directory `t5-ui-preserve.KxrKpo`, patch
+  SHA-256 `cca724a2af63c6c35786f5f02a3e17b19daaabfcd12dffe726e18e3686170070`,
+  then restored only the task-created surfaces — `README.md`, `index.html`,
+  `script.js`, `styles.css`, `tests/dashboard-core.test.cjs`,
+  `comparison-ui.js`, `comparison.css` — to the T4 baseline, removing the
+  two T5-created untracked component files (`comparison-ui.js`,
+  `comparison.css`), while `odd/tasks/...` and `design/` were preserved
+  untouched. Observed workspace after the reset: branch is still
+  `feature/phone-comparison-redesign` at the T4 commit `5417392` with only
+  the task document modified and `design/` untracked. T5 (**in_progress**)
+  is then rebuilt as a comparison shell added alongside the legacy dashboard,
+  T6 (**pending**) wires the data into that shell, and T7 (**pending**)
+  retires the old panels — each in its own separate commit (L29 chain
+  **T4 -> T5 -> T6 -> T7**); no earlier spec, log entry or status changed.
+  The Engram mirror remains unavailable/pending; not retried.
+- L31 (T5 work-unit commit): `558d5e701521e55649e0f6a23c7d2c6dbf947f6d` is
+  the T5 slice on `feature/phone-comparison-redesign`, whose parent is the
+  T4 slice `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4` (L26/L27). It is a
+  separate **430-authored-line slice** — `index.html` 43, `comparison-ui.js`
+  191, `comparison.css` 74, `tests/dashboard-core.test.cjs` 122 — one
+  coherent HTML/CSS/module/tests unit that sits **around the 400-line
+  advisory (30 lines above)**; the advisory stays guidance, not a hard cap
+  (L10). The committed candidate is the hybrid state: the current comparison
+  shell/module sits beside the legacy dashboard (whose panels, ids, charts,
+  collector and live links were left intact), and the T5 structural,
+  honest-empty-slot and legacy-preservation tests are committed together
+  with it; this transitional UI remains **unpublished** on the unpushed
+  feature branch (S8). Test evidence on this slice: the parent ran `node --test
+  tests/dashboard-core.test.cjs` observing **35 tests, 35 pass, 0 fail**; the
+  Python docs subset `python3 -m unittest
+  tests.test_update_prices.WorkflowAndDocsTests -v` ran **8 tests, OK**; and
+  `git diff --check` was clean. A visual browser/canvas check is unavailable
+  in this repo-root context, so no visual verification is claimed. T5 stays
+  **in_progress** pending the native assess of committed candidate
+  `558d5e701521e55649e0f6a23c7d2c6dbf947f6d`; unchanged elsewhere: T1/T2 stay
+  **blocked** (L13/L16), T3 stays **done** with L23's explicit non-approval
+  caveat, T4 stays **done** with its native assess not due (L27), and T6/T7
+  stay **pending** on the L29 chain **T4 -> T5 -> T6 -> T7**. The Engram
+  mirror remains unavailable/pending; no retry.
+- L32 (T5 done for the hybrid shell outcome; T6 in_progress): T5 is **done**
+  for its implementation outcome at ODD work-unit commit
+  `558d5e701521e55649e0f6a23c7d2c6dbf947f6d` on
+  `feature/phone-comparison-redesign` (L31), whose parent is the T4 slice
+  `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4` (L26/L27); the slice is **430
+  authored changed lines**, one coherent HTML/CSS/module/tests unit 30
+  lines above the ~400-line advisory, which stays guidance and not a hard
+  cap (L10). Evidence on this slice: the parent ran `node --test
+  tests/dashboard-core.test.cjs` observing **35 tests, 35 pass, 0 fail**;
+  the Python docs subset `python3 -m unittest
+  tests.test_update_prices.WorkflowAndDocsTests -v` ran **8 tests, OK**;
+  and `git diff --check` was clean. The native assess on the committed
+  candidate returned `risk=medium`, `nativeRisk=medium`, `reviewDue=false`,
+  `reviewDueReason=under_budget` — under budget, so no review capture was
+  due; no review approval is recorded or implied. A visual browser/canvas
+  preview is unavailable because the preview tool resolves the wrong
+  workspace root (the parent root instead of this nested repository, as in
+  L13), so **no visual inspection is claimed** for this slice. **T6** moves
+  to **in_progress** as the next bounded unit (wire the local weekly/daily
+  prices, the source-aware benchmark/no-data states and the retained live
+  retailer links into the T5 shell). Unchanged elsewhere: T1/T2 stay
+  **blocked** (L13/L16), T3 stays **done** with its user-abandoned,
+  explicitly not-approved native review and no review approval anywhere
+  (L23), T4 stays **done** (L27), T7 stays **pending** on the L29 chain
+  **T4 -> T5 -> T6 -> T7**, and every earlier log entry stands as written.
+  The hybrid transitional UI remains unpublished on the unpushed branch
+  (S8). The Engram mirror remains unavailable/pending; no retry.
+- L33 (T5 done confirmed; T6 start, native assess not due): T5 is **done**
+  for the hybrid shell outcome at ODD work-unit commit
+  `558d5e701521e55649e0f6a23c7d2c6dbf947f6d` against parent
+  `54173928ebb5bbb8ba75f7ab6ebb2b42bb9e4bb4` (L31/L32): the native assess on
+  that committed candidate returned `risk=medium`, `nativeRisk=medium`,
+  `reviewDue=false`, `reviewDueReason=under_budget` — under budget, so no
+  review capture was due and no review approval is recorded or implied.
+  Parent evidence on the slice: `node --test tests/dashboard-core.test.cjs`
+  observed **35 tests, 35 pass, 0 fail**; the Python docs subset `python3
+  -m unittest tests.test_update_prices.WorkflowAndDocsTests -v` ran **8
+  tests, OK**; `git diff --check` was clean. A visual canvas/browser preview
+  remains unavailable in this repo-root context (preview tool resolves the
+  wrong workspace root, L13/L32), so no visual inspection is claimed.
+  **T6** is now **in_progress** as the next bounded unit; its detail is
+  refined to wire the weekly `data/price-history.json` and the daily
+  `data/daily-snapshots/YYYY-MM-DD.json` into the comparison shell through a
+  user-selectable date input defaulting to the current local date, to
+  validate absent/malformed daily snapshots with the T4 `readDailySnapshot`
+  reader, to keep the current live retailer URLs/allowlist intact, and to
+  keep benchmark cells empty/source-aware while T2 stays blocked, with
+  tests and docs included. Statuses otherwise unchanged: T1/T2 **blocked**
+  (L13/L16), T3 **done** with its user-abandoned, explicitly not-approved
+  native review (L23), T4 **done** (L27), T7 **pending**. The Engram mirror
+  remains unavailable/pending; no retry.
+- L34 (cleanup split T7/T8 + no-manifest technical decision): the cleanup
+  that follows T6 is split into two bounded units so each removal is
+  separately reviewable. **T7 (pending)** removes only the superseded
+  visible markup and the styles that served it, after T6's wiring is
+  verified, while preserving the collector, the weekly/daily history and
+  the live retailer links (S5/S9/S12). **T8 (pending, added)** is a separate
+  cleanup unit that removes obsolete frontend JS/CSS assets only after
+  public-reference checks prove they have no other consumers, and it must
+  never delete collector or history data (S4/S9). Dependencies are now
+  **T4 -> T5 -> T6 -> T7 -> T8**, each its own bounded commit on
+  `feature/phone-comparison-redesign`. Technical decision for T6: **no
+  manifest is added** — GitHub Pages cannot enumerate directories, so the
+  shell exposes a user-selectable date input defaulting to the current
+  local date and fetches `data/daily-snapshots/YYYY-MM-DD.json` directly;
+  the T4 `readDailySnapshot` reader treats an absent or malformed file as
+  an honest no-data state, and the repository-JSON/manual-publishing
+  workflow (S6/S7) with its established static-Pages assumption stays as
+  recorded (L5/L6). No earlier spec, log entry or status changed; T1/T2 stay
+  **blocked**, T3/T4/T5 **done**, T6 **in_progress**, T7/T8 **pending**.
+  The Engram mirror remains unavailable/pending; no retry.
+- L35 (T6 partitioned into bounded T6-T9 units before any commit —
+  bookkeeping only): the observed **in-progress T6 draft came back at about
+  920 authored lines** — `comparison-page.js` ~485,
+  `tests/dashboard-core.test.cjs` ~313, plus the `comparison-ui.js`,
+  `index.html`, `script.js` and `README.md` edits — too broad for the
+  user's bounded-review direction (L20/L21/L29) and the ~200-300-line T6
+  estimate, so it is being **partitioned into smaller sequential units
+  without changing product scope, before any commit**: **T6 (in_progress)**
+  is now the modular weekly/daily price source adapter — the date-path
+  loader and validation for `data/price-history.json` and
+  `data/daily-snapshots/YYYY-MM-DD.json` (no manifest: GitHub Pages cannot
+  enumerate directories, L34), covering honest loading/absent/invalid/error
+  states, weekly-as-default source selection and the selected day's
+  collection timestamp as renderable data; **T7 (pending)** wires that
+  adapter into the comparison shell — the selected-date control, the safe
+  offer rows/live links through the unchanged `safeOfferUrl` allowlist, and
+  the empty/no-source benchmark states while T2 stays blocked (benchmark
+  cells stay empty until sourced evidence exists); **T8 (pending)** retires
+  the superseded visible markup and its styles after T7's wiring is
+  verified; **T9 (pending, added)** removes/prunes the obsolete legacy
+  JS/CSS only after public-reference checks show no other consumers (L34).
+  Dependencies are now **T5 -> T6 -> T7 -> T8 -> T9** (the T4 -> T5 prefix
+  and every other status unchanged: T1/T2 **blocked**, T3/T4/T5 **done**),
+  each unit its own bounded commit on `feature/phone-comparison-redesign`;
+  the user-preserved collector, weekly/daily history, allowlisted live
+  retailer links and the existing UI tests/contracts stay intact
+  (S4/S5/S6/S7/S9/S12). **No code has been committed yet** — the
+  partitioned T6 draft remains uncommitted in the working tree — and **no
+  test outcome is claimed or inferred** for the partitioned units. This
+  entry is document bookkeeping only: earlier specs, quotes, log entries,
+  commit records and statuses stand as written except the T6-T9 plan
+  rows/details they supersede. The Engram mirror remains unavailable/
+  pending; no retry.
